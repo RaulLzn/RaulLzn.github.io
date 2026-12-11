@@ -1,0 +1,397 @@
+<meta charset="utf-8">
+<title>El sólido de Lloyd</title>
+<link rel="stylesheet" href="fuentes/fuentes.css">
+<script src="lib/three.min.js"></script>
+<style>
+:root{
+  --paper:#e9ecf0; --panel:#fbfcfd; --panel-2:#f1f4f7;
+  --ink:#151a21; --ink-2:#56606e; --ink-3:#8b95a3;
+  --rule:#ccd3dc; --rule-soft:#e0e5eb;
+  --calc:#0b7d93; --conn:#b8481f; --barrier:#6f4bb0;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0f1520; --panel:#171f2b; --panel-2:#1d2734;
+  --ink:#e3e9f1; --ink-2:#95a2b4; --ink-3:#6b7889;
+  --rule:#2c3644; --rule-soft:#222b37;
+  --calc:#3fc0d8; --conn:#e8703f; --barrier:#a98be0;
+}}
+:root[data-theme="dark"]{
+  --paper:#0f1520; --panel:#171f2b; --panel-2:#1d2734;
+  --ink:#e3e9f1; --ink-2:#95a2b4; --ink-3:#6b7889;
+  --rule:#2c3644; --rule-soft:#222b37;
+  --calc:#3fc0d8; --conn:#e8703f; --barrier:#a98be0;
+}
+*{box-sizing:border-box}
+body{background:var(--paper); color:var(--ink); margin:0; padding-inline:20px; padding-block:0;
+  font-family:"IBM Plex Sans",system-ui,sans-serif; font-size:15px; line-height:1.6}
+.wrap{max-width:1040px; margin:0 auto}
+h1,h2{font-family:Chivo,"IBM Plex Sans",sans-serif; text-wrap:balance; margin:0}
+.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+.eyebrow{font-family:"IBM Plex Mono",monospace; font-size:11px; font-weight:500;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3)}
+
+header{padding-block:52px 30px}
+header h1{font-size:clamp(36px,6.6vw,60px); font-weight:900; line-height:.98; letter-spacing:-.025em; margin-top:13px}
+header .stand{max-width:64ch; color:var(--ink-2); font-size:17px; margin-top:16px}
+header .stand b{color:var(--ink); font-weight:500}
+
+/* ---------- el visor ---------- */
+.rig{border:1px solid var(--rule); border-radius:3px; overflow:hidden; background:#080c13; margin-top:8px}
+.bar{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between;
+  padding:10px 14px; background:var(--panel-2); border-bottom:1px solid var(--rule-soft)}
+.view{position:relative; background:#080c13; touch-action:none}
+.view canvas{display:block; width:100%; height:100%}
+#lbl{position:absolute; inset:0; pointer-events:none}
+#lbl span{position:absolute; transform:translate(-50%,-50%);
+  font-family:"IBM Plex Mono",monospace; font-size:10.5px; letter-spacing:.04em;
+  color:rgba(255,255,255,.72); white-space:nowrap; text-shadow:0 0 6px #080c13,0 0 3px #080c13}
+#lbl span.c{color:#fff; font-weight:600; font-size:11.5px}
+.hint{position:absolute; left:14px; bottom:12px; font-family:"IBM Plex Mono",monospace;
+  font-size:10.5px; color:rgba(255,255,255,.34); pointer-events:none}
+.axis{position:absolute; right:14px; bottom:12px; font-family:"IBM Plex Mono",monospace;
+  font-size:10.5px; color:rgba(255,255,255,.34); pointer-events:none; text-align:right}
+
+button{font-family:"IBM Plex Mono",monospace; font-size:12px; font-weight:500; letter-spacing:.04em;
+  color:var(--ink); background:var(--panel); border:1px solid var(--rule); border-radius:2px;
+  padding:6px 12px; cursor:pointer}
+button:hover{background:var(--panel-2); border-color:var(--ink-3)}
+button[aria-pressed="true"]{background:var(--ink); color:var(--panel); border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--calc); outline-offset:2px}
+.ctl{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.seg{display:flex} .seg button{border-radius:0; margin-left:-1px}
+.seg button:first-child{border-radius:2px 0 0 2px; margin-left:0}
+.seg button:last-child{border-radius:0 2px 2px 0}
+input[type=range]{accent-color:var(--calc); width:118px}
+label.sl{display:flex; gap:8px; align-items:center; font-family:"IBM Plex Mono",monospace;
+  font-size:11px; color:var(--ink-2); letter-spacing:.04em}
+
+.readout{display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--rule-soft)}
+.readout div{background:var(--panel-2); padding:9px 13px}
+.readout .k{font-family:"IBM Plex Mono",monospace; font-size:9.5px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--ink-3)}
+.readout .v{font-family:"IBM Plex Mono",monospace; font-size:15px; font-weight:600;
+  font-variant-numeric:tabular-nums; margin-top:2px}
+.legend{display:flex; flex-wrap:wrap; gap:6px 15px; padding:10px 14px; background:var(--panel);
+  border-top:1px solid var(--rule-soft); font-family:"IBM Plex Mono",monospace;
+  font-size:11px; color:var(--ink-2)}
+.legend i{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:-1px}
+.legend i.sq{border-radius:1px; width:14px; height:8px}
+
+/* ---------- lectura ---------- */
+section{padding-block:46px; border-top:1px solid var(--rule)}
+section h2{font-size:clamp(21px,3.2vw,27px); font-weight:700; letter-spacing:-.015em; margin-top:9px}
+section p{max-width:65ch; color:var(--ink-2); margin:13px 0 0}
+section p b{color:var(--ink); font-weight:500}
+.reads{display:grid; grid-template-columns:repeat(3,1fr); gap:22px; margin-top:26px}
+.read h3{font-family:Chivo,sans-serif; font-size:15px; font-weight:700; margin:0 0 6px;
+  color:var(--ink); letter-spacing:-.01em}
+.read p{font-size:13.5px; margin:0; color:var(--ink-2)}
+.read .q{font-family:"IBM Plex Mono",monospace; font-size:10.5px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--calc); display:block; margin-bottom:7px}
+footer{padding-block:34px 60px; border-top:1px solid var(--rule); color:var(--ink-3); font-size:13px}
+footer code{font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--ink-2)}
+footer p{max-width:72ch; margin:0 0 9px}
+a{color:var(--calc)}
+
+@media (max-width:780px){
+  .readout{grid-template-columns:repeat(2,1fr)}
+  .reads{grid-template-columns:1fr; gap:20px}
+  header{padding-block:36px 24px} section{padding-block:34px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Apple Xgrid · k-means k=32 · 15 iteraciones · 6 214 paquetes BEEP reales</div>
+  <h1>El sólido de Lloyd</h1>
+  <p class="stand">Una corrida entera de k-means sobre el grid, con el <b>tiempo como tercer eje</b>. Cada hebra es un paquete que cruzó el cable; cada bloque, una tarea calculándose. La corrida deja de ser algo que pasa y pasa a ser un objeto: puedes girarlo y ver de una sola mirada dónde trabajó el grid y dónde estuvo esperándose a sí mismo.</p>
+</header>
+
+<div class="rig">
+  <div class="bar">
+    <div class="ctl">
+      <button id="play" aria-pressed="true">❙❙ Pausa</button>
+      <div class="seg" id="spd" role="group" aria-label="Velocidad">
+        <button data-sp="0.25" aria-pressed="false">¼×</button>
+        <button data-sp="1" aria-pressed="true">1×</button>
+        <button data-sp="4" aria-pressed="false">4×</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label class="sl" for="sol">sólido
+        <input type="range" id="sol" min="0" max="100" value="26" aria-label="Cuánto del sólido se ve a la vez"></label>
+      <div class="seg" id="vista" role="group" aria-label="Punto de vista">
+        <button data-v="orbita" aria-pressed="true">órbita</button>
+        <button data-v="tiempo" aria-pressed="false">eje del tiempo</button>
+        <button data-v="perfil" aria-pressed="false">perfil</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view">
+    <canvas id="gl"></canvas>
+    <div id="lbl"></div>
+    <div class="hint">arrastra para girar · rueda para acercar</div>
+    <div class="axis" id="axis">z = tiempo →</div>
+  </div>
+
+  <div class="readout">
+    <div><div class="k">reloj</div><div class="v" id="r-t">16,0 s</div></div>
+    <div><div class="k">iteración</div><div class="v" id="r-it">1 / 15</div></div>
+    <div><div class="k">SSE</div><div class="v" id="r-sse">146 188 834</div></div>
+    <div><div class="k">calculando</div><div class="v" id="r-busy">0 / 4</div></div>
+    <div><div class="k">paquetes</div><div class="v" id="r-pk">0</div></div>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:#efa05e"></i>taskSubmission</span>
+    <span><i style="background:#a98be0"></i>taskControl</span>
+    <span><i style="background:#d9b38a"></i>taskStatus</span>
+    <span><i style="background:#3fc0d8"></i>taskResults</span>
+    <span><i style="background:#7c8797"></i>agentStatus</span>
+    <span><i class="sq" style="background:#2e8ea3"></i>tarea calculándose</span>
+    <span><i class="sq" style="background:#e8703f"></i>barrera de iteración</span>
+  </div>
+</div>
+
+<section>
+  <h2>Qué buscar mientras gira</h2>
+  <div class="reads">
+    <div class="read">
+      <span class="q">de perfil</span>
+      <h3>Quince nudos y quince desiertos</h3>
+      <p>Mira el sólido de lado y aparece el latido del algoritmo: una maraña de hebras en cada barrera, un tramo casi vacío mientras los agentes calculan, otra maraña al recoger. <b>38 de los 104 segundos</b> mueven menos de 1 kB.</p>
+    </div>
+    <div class="read">
+      <span class="q">por el eje del tiempo</span>
+      <h3>Una estrella de cuatro puntas</h3>
+      <p>Visto de frente el tiempo se colapsa y queda la topología desnuda: todo pasa por el centro. Los agentes nunca hablan entre sí — <b>no hay una sola hebra que una dos puntas</b>. Eso es master-worker, y es lo que obliga a la barrera.</p>
+    </div>
+    <div class="read">
+      <span class="q">en los bloques</span>
+      <h3>Tres tareas, no doce</h3>
+      <p>Los bloques sobre cada carril van de tres en tres por iteración, y no empiezan a la vez. El controller despacha <b>oleadas de cuatro</b>, una por agente libre, y espera a que alguno termine antes de soltar la siguiente.</p>
+    </div>
+  </div>
+  <p style="margin-top:26px">El mando <b>sólido</b> gradúa entre los dos modos de mirar: a la izquierda solo se ve el instante que cruza la escena, a la derecha la corrida entera a la vez. El punto interesante está en medio, donde el presente brilla sobre el fantasma de todo lo demás.</p>
+</section>
+
+<footer>
+  <p><b>Procedencia.</b> Captura <code>20260921-180243</code>, <code>tcpdump -i virbr70 port 4111</code> sobre la red de libvirt, decodificada de BEEP/plist por <code>visor/decodificar.py</code>. 6 214 tramas con carga, 180 tareas (45 por agente), 15 iteraciones. SSE y duraciones de <code>kmeans.log</code> de esa misma corrida.</p>
+  <p><b>Lo que no se ve.</b> El tramo cliente–controller va por loopback dentro del Mac y esta captura no lo alcanza (<code>cliente.pcap</code> salió vacío). Por eso el nodo central es el <i>controller</i>: los 2,21 s de abrir y cerrar la conexión BEEP en cada iteración ocurren fuera de campo. Los bloques de tarea se emparejan por <code>taskSubmission</code> → <code>taskResults</code> de cada agente.</p>
+  <p>Complementa <b>El peaje de Xgrid</b>, que mide el mismo montaje en dos dimensiones.</p>
+</footer>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const fmt=(v,d=1)=>v.toFixed(d).replace(".",",");
+const miles=v=>Math.round(v).toLocaleString("es-ES");
+
+/* colores por tipo de mensaje (0 agentStatus … 6 acuse) */
+const PK=[[.486,.529,.592],[.937,.627,.369],[.663,.545,.878],[.851,.702,.541],
+          [.247,.753,.847],[.435,.878,.949],[.196,.243,.318]];
+const LEN=210, RAD=34;                     // largo del tubo de tiempo y radio de los carriles
+let TZ,scene,cam,ren,geoPk,matPk,busy,ring,rails,sweep;
+let T=0, playing=true, SP=1, BASE=.26, DUR=1, RUN0=0, RUN1=0;
+let th=-0.62, ph=1.16, dist=252, drag=null;
+const view=$("#view"), lbl=$("#lbl");
+
+let Z0=0,Z1=1;
+const zOf=t=>-LEN/2+(t-Z0)/(Z1-Z0)*LEN;
+const agentPos=i=>{const a=i*Math.PI/2+Math.PI/4; return [Math.cos(a)*RAD, Math.sin(a)*RAD];};
+
+/* ---------- shader: el sólido completo de fondo, el presente brillante ---------- */
+const VS=`
+attribute float aTime; attribute float aW; attribute vec3 aColor;
+uniform float uNow, uWin, uBase;
+varying vec3 vC; varying float vA;
+void main(){
+  vC=aColor;
+  float d=abs(aTime-uNow);
+  float near=1.0-smoothstep(0.0,uWin,d);
+  vA=clamp((uBase*0.55+near*0.95)*aW,0.0,1.0);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+}`;
+const FS=`
+precision mediump float;
+varying vec3 vC; varying float vA;
+void main(){ if(vA<0.012) discard; gl_FragColor=vec4(vC,vA); }`;
+
+function build(){
+  scene=new THREE.Scene();
+  cam=new THREE.PerspectiveCamera(42,16/9,1,2200);
+  ren=new THREE.WebGLRenderer({canvas:$("#gl"),antialias:true});
+  ren.setClearColor(0x080c13,1);
+
+  /* --- carriles: controller al eje, agentes en cruz --- */
+  const rp=[], rc=[];
+  const push=(x1,y1,z1,x2,y2,z2,c)=>{rp.push(x1,y1,z1,x2,y2,z2); rc.push(...c,...c);};
+  push(0,0,zOf(Z0),0,0,zOf(Z1),[.42,.48,.58]);
+  for(let i=0;i<4;i++){const[x,y]=agentPos(i); push(x,y,zOf(Z0),x,y,zOf(Z1),[.30,.36,.45]);}
+  const gr=new THREE.BufferGeometry();
+  gr.setAttribute("position",new THREE.Float32BufferAttribute(rp,3));
+  gr.setAttribute("color",new THREE.Float32BufferAttribute(rc,3));
+  rails=new THREE.LineSegments(gr,new THREE.LineBasicMaterial({vertexColors:true,
+    transparent:true,opacity:.5})); scene.add(rails);
+
+  /* --- los 6 214 paquetes: una hebra del controller al agente, a su altura en z --- */
+  const pp=[],pc=[],pt=[],pw=[];
+  const PESO=[.20,1,1,.85,1,1,.07];   // latido y acuses, al fondo
+  for(const e of TZ.ev){
+    const [t,o,d,m,b]=e;
+    const ai=(o===0?d:o)-1; if(ai<0||ai>3) continue;
+    const [x,y]=agentPos(ai), z=zOf(t), c=PK[m]||PK[6];
+    const w=PESO[m]!==undefined?PESO[m]:.07;
+    pp.push(0,0,z, x,y,z); pc.push(...c,...c); pt.push(t,t); pw.push(w,w);
+  }
+  geoPk=new THREE.BufferGeometry();
+  geoPk.setAttribute("position",new THREE.Float32BufferAttribute(pp,3));
+  geoPk.setAttribute("aColor",new THREE.Float32BufferAttribute(pc,3));
+  geoPk.setAttribute("aTime",new THREE.Float32BufferAttribute(pt,1));
+  geoPk.setAttribute("aW",new THREE.Float32BufferAttribute(pw,1));
+  matPk=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,transparent:true,
+    depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{uNow:{value:0},uWin:{value:2.2},uBase:{value:BASE}}});
+  scene.add(new THREE.LineSegments(geoPk,matPk));
+
+  /* --- bloques de tarea: taskSubmission(petición) → taskResults, por agente --- */
+  const spans=[];
+  for(let a=1;a<=4;a++){
+    let open=null;
+    for(const e of TZ.ev){
+      const [t,o,d,m]=e;
+      if(m===1&&o===0&&d===a&&open===null) open=t;
+      else if(m===4&&o===a&&d===0&&open!==null){ spans.push([a-1,open,t]); open=null; }
+    }
+  }
+  const box=new THREE.BoxGeometry(1,1,1);
+  busy=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:0x2e8ea3,
+    transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}),spans.length);
+  const mm=new THREE.Matrix4();
+  spans.forEach((s,i)=>{
+    const [ai,t0,t1]=s, [x,y]=agentPos(ai);
+    const z0=zOf(t0), z1=zOf(t1);
+    mm.makeScale(3.4,3.4,Math.max(z1-z0,.8));
+    mm.setPosition(x,y,(z0+z1)/2);
+    busy.setMatrixAt(i,mm);
+  });
+  busy.instanceMatrix.needsUpdate=true; scene.add(busy);
+  busy.userData.spans=spans;
+
+  /* --- anillos de barrera: un aro por iteración --- */
+  const rpos=[],rcol=[];
+  TZ.iters.forEach(it=>{
+    const z=zOf(it.t0), N=48;
+    for(let k=0;k<N;k++){
+      const a1=k/N*6.2832, a2=(k+1)/N*6.2832, R=RAD*1.22;
+      rpos.push(Math.cos(a1)*R,Math.sin(a1)*R,z, Math.cos(a2)*R,Math.sin(a2)*R,z);
+      rcol.push(.91,.44,.25, .91,.44,.25);
+    }
+  });
+  const gg=new THREE.BufferGeometry();
+  gg.setAttribute("position",new THREE.Float32BufferAttribute(rpos,3));
+  gg.setAttribute("color",new THREE.Float32BufferAttribute(rcol,3));
+  ring=new THREE.LineSegments(gg,new THREE.LineBasicMaterial({vertexColors:true,
+    transparent:true,opacity:.30})); scene.add(ring);
+
+  /* --- plano del presente --- */
+  const sg=new THREE.RingGeometry(RAD*1.3,RAD*1.44,64);
+  sweep=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:0xe8703f,
+    transparent:true,opacity:.85,side:THREE.DoubleSide}));
+  scene.add(sweep);
+}
+
+/* ---------- cámara ---------- */
+function place(){
+  const tgt=new THREE.Vector3(0,0,0);
+  cam.position.set(
+    tgt.x+dist*Math.sin(ph)*Math.cos(th),
+    tgt.y+dist*Math.cos(ph),
+    tgt.z+dist*Math.sin(ph)*Math.sin(th));
+  cam.up.set(0,1,0); cam.lookAt(tgt);
+}
+const VISTAS={orbita:[-0.62,1.16,252], tiempo:[-1.5708,1.5708,150], perfil:[0,1.5708,205]};
+function resize(){
+  const w=view.clientWidth||960, h=Math.round(Math.min(Math.max(w*0.56,300),560));
+  view.style.height=h+"px";
+  ren.setPixelRatio(Math.min(devicePixelRatio||1,2)); ren.setSize(w,h,false);
+  cam.aspect=w/h; cam.updateProjectionMatrix();
+}
+view.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};
+  view.setPointerCapture(e.pointerId);});
+view.addEventListener("pointermove",e=>{ if(!drag)return;
+  th-=(e.clientX-drag.x)*0.006; ph=Math.max(.18,Math.min(2.96,ph-(e.clientY-drag.y)*0.006));
+  drag={x:e.clientX,y:e.clientY}; setPressed("#vista",null);});
+addEventListener("pointerup",()=>drag=null);
+view.addEventListener("wheel",e=>{e.preventDefault();
+  dist=Math.max(110,Math.min(760,dist*(1+Math.sign(e.deltaY)*0.11)));},{passive:false});
+
+/* ---------- etiquetas proyectadas ---------- */
+const V=new THREE.Vector3();
+function labels(){
+  const w=view.clientWidth, h=view.clientHeight, out=[];
+  const put=(x,y,z,txt,cls)=>{
+    V.set(x,y,z).project(cam);
+    if(V.z>1) return;
+    out.push('<span class="'+(cls||"")+'" style="left:'+((V.x*.5+.5)*w).toFixed(1)+
+      'px;top:'+((-V.y*.5+.5)*h).toFixed(1)+'px">'+txt+'</span>');
+  };
+  const zf=zOf(Z1)+14;
+  put(0,0,zf,"controller","c");
+  for(let i=0;i<4;i++){const[x,y]=agentPos(i); put(x*1.42,y*1.42,zf,"node-0"+(i+1));}
+  lbl.innerHTML=out.join("");
+}
+
+/* ---------- bucle ---------- */
+let last=0;
+function loop(ts){
+  const dt=Math.min((ts-last)/1000,.1); last=ts;
+  if(playing){ T+=dt*SP; if(T>Z1) T=Z0; }
+  matPk.uniforms.uNow.value=T;
+  matPk.uniforms.uBase.value=BASE;
+  ring.material.opacity=.14+BASE*.30;
+  busy.material.opacity=.30+BASE*.42;
+  sweep.position.z=zOf(T);
+  place(); ren.render(scene,cam); labels(); readout();
+  requestAnimationFrame(loop);
+}
+function readout(){
+  const it=TZ.iters.find(i=>T>=i.t0&&T<i.t1);
+  $("#r-t").textContent=fmt(Math.max(T,0))+" s";
+  $("#r-it").textContent=it?it.n+" / 15":"—";
+  $("#r-sse").textContent=it?miles(it.sse):"—";
+  let b=0; for(const s of busy.userData.spans) if(T>=s[1]&&T<=s[2]) b++;
+  $("#r-busy").textContent=b+" / 4";
+  let lo=0,hi=TZ.ev.length; while(lo<hi){const m=(lo+hi)>>1; if(TZ.ev[m][0]<T)lo=m+1;else hi=m;}
+  $("#r-pk").textContent=miles(lo);
+}
+function setPressed(sel,btn){document.querySelectorAll(sel+" button")
+  .forEach(o=>o.setAttribute("aria-pressed",String(o===btn)));}
+
+/* ---------- mandos ---------- */
+$("#play").addEventListener("click",()=>{playing=!playing; last=performance.now();
+  $("#play").textContent=playing?"❙❙ Pausa":"▶ Reproducir";
+  $("#play").setAttribute("aria-pressed",String(playing));});
+$("#spd").addEventListener("click",e=>{const b=e.target.closest("[data-sp]"); if(!b)return;
+  SP=+b.dataset.sp; setPressed("#spd",b);});
+$("#sol").addEventListener("input",e=>{BASE=+e.target.value/100;});
+$("#vista").addEventListener("click",e=>{const b=e.target.closest("[data-v]"); if(!b)return;
+  const v=VISTAS[b.dataset.v]; th=v[0]; ph=v[1]; dist=v[2]; setPressed("#vista",b);
+  $("#axis").textContent=b.dataset.v==="tiempo"?"el tiempo apunta hacia ti":"z = tiempo →";});
+
+fetch("traza-kmeans.json").then(r=>r.json()).then(z=>{
+  TZ=z; DUR=z.dur; RUN0=z.iters[0].t0; RUN1=z.iters[z.iters.length-1].t1; T=RUN0;
+  Z0=RUN0-2; Z1=RUN1+2;
+  TZ.ev=TZ.ev.filter(e=>e[0]>=Z0&&e[0]<=Z1);   // fuera del tubo no hay corrida
+  build(); resize(); place(); ren.render(scene,cam); labels(); readout();
+  addEventListener("resize",resize);
+  requestAnimationFrame(loop);
+}).catch(()=>{
+  view.insertAdjacentHTML("beforeend",
+    '<div style="padding:24px;color:#e8703f;font-family:monospace;font-size:13px">'+
+    'No se pudo cargar traza-kmeans.json.</div>');
+});
+</script>

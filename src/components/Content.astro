@@ -1,0 +1,69 @@
+---
+import { t, num, ui, url, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const reels = [
+  { src: 'media/theglassbox/reel6.mp4', poster: 'media/theglassbox/reel6-poster.webp', title: { es: 'Le dieron una tienda a una IA', en: 'They gave an AI a shop' }, views: '23,1K' },
+  { src: 'media/theglassbox/reel5.mp4', poster: 'media/theglassbox/reel5-poster.webp', title: { es: 'MCP por dentro', en: 'MCP, inside' }, views: '1.156' },
+];
+const nums = [
+  { v: '26,5K', l: { es: 'vistas en 5 reels', en: 'views across 5 reels' } },
+  { v: '23,1K', l: { es: 'vistas del primer viral', en: 'views on the first viral' } },
+  { v: '363', l: { es: 'seguidores · dic. 2026', en: 'followers · Dec 2026' } },
+];
+---
+<section class="block content">
+  <div class="wrap box reveal">
+    <div class="copy">
+      <span class="eyebrow"><span class="idx">06</span> {t(ui.content.eyebrow, lang)}</span>
+      <h2 class="section-title">TheGlassBox<em>.lab</em></h2>
+      <p class="lede">
+        {lang === 'es'
+          ? 'Explico cómo funciona la IA por dentro con reels animados 100 % por código: escenas 3D y SVG en React (Remotion), voz sintetizada en mi propia GPU y subtítulos anclados a cada palabra.'
+          : 'I explain how AI works inside with reels animated 100% in code: 3D and SVG scenes in React (Remotion), voice synthesized on my own GPU and word-anchored subtitles.'}
+      </p>
+      <div class="nums">
+        {nums.map((n) => <div><b>{num(n.v, lang)}</b><span>{t(n.l, lang)}</span></div>)}
+      </div>
+      <a class="btn ig" href="https://www.instagram.com/theglassbox.lab/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>
+        {lang === 'es' ? 'Ver el canal en Instagram' : 'Watch the channel on Instagram'} ↗
+      </a>
+    </div>
+    <div class="phones">
+      {reels.map((r, i) => (
+        <figure class:list={['phone', `p${i}`]}>
+          <video src={url(`/${r.src}`)} poster={url(`/${r.poster}`)} muted loop playsinline preload="none" data-autoplay aria-label={t(r.title, lang)}></video>
+          <figcaption><span>{t(r.title, lang)}</span><span class="mono">▶ {r.views}</span></figcaption>
+        </figure>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .box {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center;
+    padding: 48px; border-radius: 28px; border: 1px solid var(--line);
+    background: radial-gradient(90% 120% at 100% 50%, color-mix(in oklab, var(--sky) 10%, transparent) 0%, transparent 60%), radial-gradient(70% 90% at 0% 0%, var(--glow) 0%, transparent 55%), var(--bg-2);
+    overflow: hidden;
+  }
+  .section-title em { color: var(--accent); font-style: italic; }
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 26px 0 0; }
+  .nums div { display: flex; flex-direction: column; gap: 4px; }
+  .ig { margin-top: 28px; }
+  .nums b { font-family: var(--font-display); font-weight: 400; font-size: 40px; line-height: 1; }
+  .nums span { font-size: 12.5px; color: var(--muted); }
+  .phones { position: relative; height: 520px; }
+  .phone { position: absolute; margin: 0; width: 230px; border-radius: 28px; overflow: hidden; border: 7px solid #000; box-shadow: 0 0 0 1px #2c2e28, 0 40px 80px -30px rgba(0,0,0,.9); background: #000; }
+  .phone video { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; }
+  .phone figcaption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 8px; padding: 30px 12px 10px; font-size: 12px; background: linear-gradient(transparent, rgba(0,0,0,.85)); }
+  .p0 { left: 6%; top: 0; transform: rotate(-4deg); z-index: 2; }
+  .p1 { right: 6%; top: 60px; transform: rotate(5deg); }
+  @media (max-width: 900px) {
+    .box { grid-template-columns: 1fr; padding: 28px; }
+    .phones { height: 460px; }
+    .phone { width: 200px; }
+  }
+  @media (max-width: 480px) { .p1 { display: none; } .p0 { left: 50%; transform: translateX(-50%) rotate(-2deg); } }
+</style>

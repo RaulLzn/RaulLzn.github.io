@@ -1,0 +1,333 @@
+<meta charset="utf-8">
+<title>Los 32 centroides</title>
+<link rel="stylesheet" href="fuentes/fuentes.css">
+<script src="lib/three.min.js"></script>
+<style>
+:root{
+  --paper:#e9ecf0; --panel:#fbfcfd; --panel-2:#f1f4f7;
+  --ink:#151a21; --ink-2:#56606e; --ink-3:#8b95a3;
+  --rule:#ccd3dc; --rule-soft:#e0e5eb; --calc:#0b7d93; --conn:#b8481f;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0f1520; --panel:#171f2b; --panel-2:#1d2734;
+  --ink:#e3e9f1; --ink-2:#95a2b4; --ink-3:#6b7889;
+  --rule:#2c3644; --rule-soft:#222b37; --calc:#3fc0d8; --conn:#e8703f;
+}}
+:root[data-theme="dark"]{
+  --paper:#0f1520; --panel:#171f2b; --panel-2:#1d2734;
+  --ink:#e3e9f1; --ink-2:#95a2b4; --ink-3:#6b7889;
+  --rule:#2c3644; --rule-soft:#222b37; --calc:#3fc0d8; --conn:#e8703f;
+}
+*{box-sizing:border-box}
+body{background:var(--paper); color:var(--ink); margin:0; padding-inline:20px;
+  font-family:"IBM Plex Sans",system-ui,sans-serif; font-size:15px; line-height:1.6}
+.wrap{max-width:1040px; margin:0 auto}
+h1,h2{font-family:Chivo,sans-serif; text-wrap:balance; margin:0}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.eyebrow{font-family:"IBM Plex Mono",monospace; font-size:11px; font-weight:500;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3)}
+header{padding-block:50px 28px}
+header h1{font-size:clamp(36px,6.4vw,58px); font-weight:900; line-height:.98;
+  letter-spacing:-.025em; margin-top:13px}
+header .stand{max-width:64ch; color:var(--ink-2); font-size:17px; margin-top:16px}
+header .stand b{color:var(--ink); font-weight:500}
+
+.rig{border:1px solid var(--rule); border-radius:3px; overflow:hidden; margin-top:6px}
+.bar{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between;
+  padding:10px 14px; background:var(--panel-2); border-bottom:1px solid var(--rule-soft)}
+.view{position:relative; background:#070b11; touch-action:none}
+.view canvas{display:block; width:100%; height:100%}
+.hint{position:absolute; left:14px; bottom:11px; font-family:"IBM Plex Mono",monospace;
+  font-size:10.5px; color:rgba(255,255,255,.32); pointer-events:none}
+.stamp{position:absolute; right:14px; top:12px; font-family:"IBM Plex Mono",monospace;
+  font-size:26px; font-weight:600; color:rgba(255,255,255,.90); pointer-events:none;
+  font-variant-numeric:tabular-nums; text-align:right; line-height:1.1}
+.stamp small{display:block; font-size:10px; letter-spacing:.14em; text-transform:uppercase;
+  color:rgba(255,255,255,.40); font-weight:400}
+
+button{font-family:"IBM Plex Mono",monospace; font-size:12px; font-weight:500; letter-spacing:.04em;
+  color:var(--ink); background:var(--panel); border:1px solid var(--rule); border-radius:2px;
+  padding:6px 12px; cursor:pointer}
+button:hover{background:var(--panel-2); border-color:var(--ink-3)}
+button[aria-pressed="true"]{background:var(--ink); color:var(--panel); border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--calc); outline-offset:2px}
+.ctl{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.seg{display:flex} .seg button{border-radius:0; margin-left:-1px}
+.seg button:first-child{border-radius:2px 0 0 2px; margin-left:0}
+.seg button:last-child{border-radius:0 2px 2px 0}
+input[type=range]{accent-color:var(--calc); width:170px}
+label.sl{display:flex; gap:9px; align-items:center; font-family:"IBM Plex Mono",monospace;
+  font-size:11px; color:var(--ink-2); letter-spacing:.04em}
+
+.readout{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--rule-soft)}
+.readout div{background:var(--panel-2); padding:10px 14px}
+.readout .k{font-family:"IBM Plex Mono",monospace; font-size:9.5px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--ink-3)}
+.readout .v{font-family:"IBM Plex Mono",monospace; font-size:17px; font-weight:600;
+  font-variant-numeric:tabular-nums; margin-top:2px}
+.readout .v.drop{color:var(--calc)}
+
+section{padding-block:44px; border-top:1px solid var(--rule)}
+section h2{font-size:clamp(21px,3.2vw,27px); font-weight:700; letter-spacing:-.015em; margin-top:9px}
+section p{max-width:66ch; color:var(--ink-2); margin:13px 0 0}
+section p b{color:var(--ink); font-weight:500}
+.reads{display:grid; grid-template-columns:repeat(3,1fr); gap:22px; margin-top:24px}
+.read h3{font-family:Chivo,sans-serif; font-size:15px; font-weight:700; margin:0 0 6px; color:var(--ink)}
+.read p{font-size:13.5px; margin:0}
+.read .q{font-family:"IBM Plex Mono",monospace; font-size:10.5px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--calc); display:block; margin-bottom:6px}
+.proof{border-left:2px solid var(--calc); padding-left:15px; margin-top:24px; font-size:13.5px;
+  color:var(--ink-2); max-width:70ch}
+.scroller{overflow-x:auto; margin-top:18px}
+table{border-collapse:collapse; font-size:12.5px; width:100%}
+th,td{text-align:right; padding:6px 10px; border-bottom:1px solid var(--rule-soft); font-variant-numeric:tabular-nums}
+th{font-family:"IBM Plex Mono",monospace; font-size:10px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--ink-3); font-weight:500; border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left}
+footer{padding-block:32px 58px; border-top:1px solid var(--rule); color:var(--ink-3); font-size:13px}
+footer p{max-width:72ch; margin:0 0 9px}
+footer code{font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--ink-2)}
+@media (max-width:780px){
+  .readout{grid-template-columns:repeat(2,1fr)} .reads{grid-template-columns:1fr}
+  header{padding-block:34px 22px} section{padding-block:32px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">k-means · k=32 · 10⁶ puntos en 4D · la corrida del 21 de septiembre</div>
+  <h1>Los 32 centroides</h1>
+  <p class="stand">La corrida real que midió el grid, ahora vista por dentro: <b>los 32 centroides moviéndose</b> iteración a iteración hasta que dejan de moverse. Las posiciones no son una ilustración — se reprodujeron desde el dataset original y coinciden con el registro de la corrida <b>hasta la undécima cifra</b>.</p>
+</header>
+
+<div class="rig">
+  <div class="bar">
+    <div class="ctl">
+      <button id="play" aria-pressed="true">❙❙ Pausa</button>
+      <label class="sl" for="it">iteración
+        <input type="range" id="it" min="0" max="15" step="0.02" value="0"></label>
+    </div>
+    <div class="ctl">
+      <span class="eyebrow">color</span>
+      <div class="seg" id="modo" role="group" aria-label="Modo de color">
+        <button data-m="cluster" aria-pressed="true">por cluster</button>
+        <button data-m="frag" aria-pressed="false">por fragmento</button>
+      </div>
+      <div class="seg" id="tog" role="group" aria-label="Capas">
+        <button data-t="rastro" aria-pressed="true">rastros</button>
+        <button data-t="verdad" aria-pressed="false">centros reales</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view">
+    <canvas id="gl"></canvas>
+    <div class="stamp"><small>iteración</small><span id="s-it">0</span></div>
+    <div class="hint">arrastra para girar · rueda para acercar</div>
+  </div>
+
+  <div class="readout">
+    <div><div class="k">SSE</div><div class="v" id="r-sse">—</div></div>
+    <div><div class="k">caída del SSE</div><div class="v drop" id="r-drop">—</div></div>
+    <div><div class="k">desplazamiento máx.</div><div class="v" id="r-desp">—</div></div>
+    <div><div class="k">puntos que cambian de cluster</div><div class="v" id="r-mov">—</div></div>
+  </div>
+</div>
+
+<section>
+  <h2>Qué estás viendo</h2>
+  <div class="reads">
+    <div class="read">
+      <span class="q">las esferas</span>
+      <h3>32 centroides sobre 8 nubes</h3>
+      <p>El dataset tiene <b>ocho</b> nubes gaussianas de verdad, pero se le pidieron <b>32</b> centroides. Enciende «centros reales» y verás que cada nube acaba repartida entre unos cuatro. No es un error: es lo que hace k-means cuando le pides más grupos de los que hay.</p>
+    </div>
+    <div class="read">
+      <span class="q">el primer salto</span>
+      <h3>Casi todo pasa en la iteración 1</h3>
+      <p>El SSE cae un <b>30 %</b> de golpe y el desplazamiento máximo es de 8,59. A partir de la séptima el movimiento es de centésimas y el dibujo deja de cambiar a ojo — pero el grid sigue pagando sus 6,6 s por vuelta.</p>
+    </div>
+    <div class="read">
+      <span class="q">por fragmento</span>
+      <h3>Por qué hace falta la barrera</h3>
+      <p>Cambia el color a «por fragmento» y mira: los 12 trozos que se reparten los agentes <b>están mezclados por todo el espacio</b>. Ninguno es una región. Por eso cada agente necesita los 32 centroides completos en cada vuelta, y por eso nadie puede seguir hasta que llegan todos los parciales.</p>
+    </div>
+  </div>
+
+  <div class="proof"><b>Por qué esto no es una recreación.</b> El dataset original (39,5 MB, un millón de puntos) se trajo del controller. La inicialización <span class="mono">forgy</span> se reprodujo emulando el <span class="mono">random.sample</span> de Python 2.7, que es el que corrió en el Mac. Con eso, las quince iteraciones dan esta secuencia de SSE:</div>
+
+  <div class="scroller"><table>
+    <thead><tr><th>iter</th><th>SSE registrado</th><th>SSE reproducido</th><th>dif. relativa</th><th>desplaz.</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+  <p style="font-size:13px;color:var(--ink-3)">Diferencias del orden de 10⁻¹¹: ruido de orden de suma en coma flotante. El grid suma por fragmentos y aquí se suma por bloques; el resultado es el mismo hasta donde el formato lo imprime.</p>
+</section>
+
+<footer>
+  <p><b>Procedencia.</b> Dataset <code>km_datos/datos1M.txt</code> del controller (1 000 000 de puntos, 4D, generado con semilla 42 sobre 8 centros conocidos). Registro de la corrida: <code>kmeans.log</code> de la captura <code>20260921-180243</code>. Reproducción en <code>reproducir.py</code>; trayectoria completa en <code>kmeans3d.json</code>.</p>
+  <p><b>Lo que sí es aproximación.</b> Se dibujan <b>12 000 puntos de muestra</b> de los 1 000 000, elegidos al azar. Y los 4 ejes del dataset se proyectan a 3 mediante las componentes principales de los centroides finales, que retienen el <b>96,0 %</b> de la varianza: dos centroides que parezcan pegados pueden estar separados en la cuarta dimensión. Las posiciones, el SSE y el desplazamiento son exactos; la vista es una proyección.</p>
+</footer>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const fmt=(v,d=2)=>v.toFixed(d).replace(".",",");
+const miles=v=>Math.round(v).toLocaleString("es-ES");
+let D,scene,cam,ren,pts,cents,trails,truth,PCOL_C,PCOL_F,ASSIGN=[],NMOV=[];
+let IT=0, playing=true, th=0.75, ph=1.12, dist=190, drag=null, MODO="cluster";
+const view=$("#view");
+
+/* 32 tonos bien separados + 12 para los fragmentos */
+const hsl=(h,s,l)=>{const c=new THREE.Color(); c.setHSL(h,s,l); return c;};
+const COL32=[...Array(32)].map((_,i)=>hsl(((i*7)%32)/32,0.62,0.56+0.10*((i%3)-1)));
+const COL12=[...Array(12)].map((_,i)=>hsl(i/12,0.70,0.60));
+
+/* proyeccion 4D -> 3D con las componentes principales */
+function proj(p){const o=[0,0,0];
+  for(let a=0;a<3;a++){let s=0; for(let d=0;d<4;d++) s+=(p[d]-D.mu[d])*D.P[a][d]; o[a]=s;}
+  return o;}
+
+/* asignacion en 4D al centroide mas cercano del paso i */
+function asignar(i){
+  const C=D.cent[i], n=D.pts.length, out=new Int16Array(n);
+  for(let q=0;q<n;q++){
+    const p=D.pts[q]; let mj=0, md=Infinity;
+    for(let j=0;j<32;j++){const c=C[j]; let s=0;
+      for(let d=0;d<4;d++){const t=p[d]-c[d]; s+=t*t;}
+      if(s<md){md=s; mj=j;}}
+    out[q]=mj;
+  }
+  return out;
+}
+
+function build(){
+  scene=new THREE.Scene();
+  cam=new THREE.PerspectiveCamera(46,16/9,0.5,2000);
+  ren=new THREE.WebGLRenderer({canvas:$("#gl"),antialias:true});
+  ren.setClearColor(0x070b11,1);
+  scene.add(new THREE.AmbientLight(0xffffff,0.75));
+  const dl=new THREE.DirectionalLight(0xffffff,0.85); dl.position.set(60,90,70); scene.add(dl);
+
+  /* nube de puntos */
+  const n=D.pts.length, pos=new Float32Array(n*3);
+  PCOL_C=new Float32Array(n*3); PCOL_F=new Float32Array(n*3);
+  D.pts.forEach((p,q)=>{const v=proj(p); pos[q*3]=v[0]; pos[q*3+1]=v[1]; pos[q*3+2]=v[2];
+    const c=COL12[D.frag[q]]; PCOL_F[q*3]=c.r; PCOL_F[q*3+1]=c.g; PCOL_F[q*3+2]=c.b;});
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  g.setAttribute("color",new THREE.BufferAttribute(new Float32Array(n*3),3));
+  pts=new THREE.Points(g,new THREE.PointsMaterial({size:1.15,vertexColors:true,
+    transparent:true,opacity:.80,sizeAttenuation:true}));
+  scene.add(pts);
+
+  /* 32 centroides */
+  const sg=new THREE.SphereGeometry(1.9,18,14);
+  cents=[]; for(let j=0;j<32;j++){
+    const m=new THREE.Mesh(sg,new THREE.MeshLambertMaterial({color:COL32[j],
+      emissive:COL32[j],emissiveIntensity:.45}));
+    scene.add(m); cents.push(m);}
+
+  /* rastro real de cada centroide */
+  const tp=[],tc=[];
+  for(let j=0;j<32;j++) for(let i=0;i<D.cent.length-1;i++){
+    const a=proj(D.cent[i][j]), b=proj(D.cent[i+1][j]);
+    tp.push(...a,...b); const c=COL32[j]; tc.push(c.r,c.g,c.b,c.r,c.g,c.b);}
+  const tg=new THREE.BufferGeometry();
+  tg.setAttribute("position",new THREE.Float32BufferAttribute(tp,3));
+  tg.setAttribute("color",new THREE.Float32BufferAttribute(tc,3));
+  trails=new THREE.LineSegments(tg,new THREE.LineBasicMaterial({vertexColors:true,
+    transparent:true,opacity:.55})); scene.add(trails);
+
+  /* los 8 centros verdaderos del generador */
+  truth=new THREE.Group();
+  const og=new THREE.OctahedronGeometry(3.4);
+  D.centros_verdaderos.forEach(c=>{
+    const m=new THREE.Mesh(og,new THREE.MeshBasicMaterial({color:0xffffff,
+      wireframe:true,transparent:true,opacity:.42}));
+    const v=proj(c); m.position.set(v[0],v[1],v[2]); truth.add(m);});
+  truth.visible=false; scene.add(truth);
+
+  /* asignaciones y puntos que cambian, por paso */
+  for(let i=0;i<D.cent.length;i++) ASSIGN.push(asignar(i));
+  NMOV=[0]; for(let i=1;i<ASSIGN.length;i++){let c=0;
+    for(let q=0;q<ASSIGN[i].length;q++) if(ASSIGN[i][q]!==ASSIGN[i-1][q]) c++;
+    NMOV.push(c);}
+}
+
+function pintar(i){
+  const col=pts.geometry.attributes.color;
+  if(MODO==="frag"){ col.array.set(PCOL_F); }
+  else{ const A=ASSIGN[i];
+    for(let q=0;q<A.length;q++){const c=COL32[A[q]];
+      col.array[q*3]=c.r; col.array[q*3+1]=c.g; col.array[q*3+2]=c.b;} }
+  col.needsUpdate=true;
+}
+let pintado=-1, pintadoM="";
+function aplicar(){
+  const paso=Math.min(Math.floor(IT),D.cent.length-2), f=IT-paso;
+  for(let j=0;j<32;j++){
+    const a=proj(D.cent[paso][j]), b=proj(D.cent[paso+1][j]);
+    cents[j].position.set(a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f);}
+  if(pintado!==paso||pintadoM!==MODO){ pintar(paso); pintado=paso; pintadoM=MODO; }
+  const h=D.hist[paso];                      // el paso k usa los centroides previos
+  $("#s-it").textContent=paso+(f>0.02?"→"+(paso+1):"");
+  $("#r-sse").textContent=h?miles(h.sse):"—";
+  const prev=paso>0?D.hist[paso-1]:null;
+  $("#r-drop").textContent=h&&prev?"−"+fmt((1-h.sse/prev.sse)*100)+" %":(h?"—":"—");
+  $("#r-desp").textContent=h?fmt(h.desp,3):"—";
+  $("#r-mov").textContent=NMOV[paso]!==undefined
+    ? miles(NMOV[paso])+" de "+miles(D.n_muestra):"—";
+}
+function place(){
+  cam.position.set(dist*Math.sin(ph)*Math.cos(th), dist*Math.cos(ph), dist*Math.sin(ph)*Math.sin(th));
+  cam.lookAt(0,0,0);
+}
+function resize(){
+  const w=view.clientWidth||960, h=Math.round(Math.min(Math.max(w*0.60,320),580));
+  view.style.height=h+"px";
+  ren.setPixelRatio(Math.min(devicePixelRatio||1,2)); ren.setSize(w,h,false);
+  cam.aspect=w/h; cam.updateProjectionMatrix();
+}
+let last=0;
+function loop(ts){
+  const dt=Math.min((ts-last)/1000,.1); last=ts;
+  if(playing){ IT+=dt*0.55; if(IT>15){IT=0;} $("#it").value=IT; }
+  aplicar(); place(); ren.render(scene,cam);
+  requestAnimationFrame(loop);
+}
+
+view.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY}; view.setPointerCapture(e.pointerId);});
+view.addEventListener("pointermove",e=>{if(!drag)return;
+  th-=(e.clientX-drag.x)*0.006; ph=Math.max(.2,Math.min(2.94,ph-(e.clientY-drag.y)*0.006));
+  drag={x:e.clientX,y:e.clientY};});
+addEventListener("pointerup",()=>drag=null);
+view.addEventListener("wheel",e=>{e.preventDefault();
+  dist=Math.max(60,Math.min(520,dist*(1+Math.sign(e.deltaY)*0.11)));},{passive:false});
+
+$("#play").addEventListener("click",()=>{playing=!playing; last=performance.now();
+  $("#play").textContent=playing?"❙❙ Pausa":"▶ Reproducir";
+  $("#play").setAttribute("aria-pressed",String(playing));});
+$("#it").addEventListener("input",e=>{IT=+e.target.value; playing=false;
+  $("#play").textContent="▶ Reproducir"; $("#play").setAttribute("aria-pressed","false");});
+$("#modo").addEventListener("click",e=>{const b=e.target.closest("[data-m]"); if(!b)return;
+  MODO=b.dataset.m;
+  $("#modo").querySelectorAll("button").forEach(o=>o.setAttribute("aria-pressed",String(o===b)));});
+$("#tog").addEventListener("click",e=>{const b=e.target.closest("[data-t]"); if(!b)return;
+  const on=b.getAttribute("aria-pressed")!=="true"; b.setAttribute("aria-pressed",String(on));
+  if(b.dataset.t==="rastro") trails.visible=on; else truth.visible=on;});
+
+fetch("kmeans3d.json").then(r=>r.json()).then(z=>{
+  D=z; build(); resize(); aplicar(); place(); ren.render(scene,cam);
+  $("#tb").innerHTML=D.hist.map((h,i)=>{
+    const L=D.log[i], dif=Math.abs(h.sse-L.sse)/L.sse;
+    return "<tr><td>"+h.iter+"</td><td>"+L.sse.toFixed(2).replace(".",",")+"</td><td>"+
+      h.sse.toFixed(2).replace(".",",")+"</td><td>"+dif.toExponential(1).replace(".",",")+
+      "</td><td>"+L.desp.toFixed(6).replace(".",",")+"</td></tr>";}).join("");
+  addEventListener("resize",resize);
+  requestAnimationFrame(loop);
+}).catch(()=>{ view.insertAdjacentHTML("beforeend",
+  '<div style="padding:22px;color:#e8703f;font-family:monospace;font-size:13px">'+
+  'No se pudo cargar kmeans3d.json.</div>'); });
+</script>

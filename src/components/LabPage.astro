@@ -1,0 +1,285 @@
+---
+import Base from '../layouts/Base.astro';
+import Chart from './Chart.astro';
+import { t, num, url, homePath, labPath, projectPath, type Lang } from '../i18n';
+import { labs, type Lab } from '../data/labs';
+interface Props { lang: Lang; lab: Lab }
+const { lang, lab } = Astro.props;
+const es = lang === 'es';
+const u = (p: string) => url(`/${p}`);
+const idx = labs.findIndex((x) => x.slug === lab.slug);
+const next = labs[(idx + 1) % labs.length];
+const title = t(lab.title, lang);
+const tone = `var(--${lab.tone})`;
+---
+<Base lang={lang} title={`${title} — Raúl Lozano`} description={t(lab.tagline, lang)} alt={labPath(es ? 'en' : 'es', lab.slug)} image={lab.figures[0]?.src}>
+  <article class="lab" style={`--tone:${tone}`}>
+    <header class="hero">
+      <div class="wrap">
+        <a class="back mono" href={`${homePath(lang)}#investigacion`}>← {es ? 'Volver a investigación' : 'Back to research'}</a>
+        <p class="kicker mono">{t(lab.kicker, lang)}</p>
+        <h1 class="display">{title}</h1>
+        <p class="tagline">{t(lab.tagline, lang)}</p>
+        <p class="role mono">{t(lab.role, lang)}</p>
+        <div class="metrics">
+          {lab.hero.map((h) => <div><b>{num(h.v, lang)}</b><span>{t(h.l, lang)}</span></div>)}
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <section class="q reveal">
+        <h2 class="label mono">{es ? 'La pregunta' : 'The question'}</h2>
+        <p>{t(lab.question, lang)}</p>
+      </section>
+
+      <section class="two reveal">
+        <div>
+          <h2 class="label mono">{es ? 'El montaje' : 'The setup'}</h2>
+          <dl class="setup">
+            {lab.setup.map((s) => <div><dt>{t(s.k, lang)}</dt><dd>{t(s.v, lang)}</dd></div>)}
+          </dl>
+        </div>
+        <div>
+          <h2 class="label mono">{es ? 'El método' : 'The method'}</h2>
+          <ol class="method">{lab.method.map((m) => <li>{t(m, lang)}</li>)}</ol>
+        </div>
+      </section>
+
+      <section class="results">
+        <h2 class="label mono reveal">{es ? 'Resultados' : 'Results'}</h2>
+        <div class:list={['charts', { solo: lab.charts.length === 1 }]}>
+          {lab.charts.map((c, i) => <div class:list={['reveal', { full: lab.charts.length === 3 && i === 2 }]}><Chart chart={c} lang={lang} /></div>)}
+        </div>
+
+        {lab.table && (
+          <div class="table reveal">
+            <table>
+              <caption>{t(lab.table.caption, lang)}</caption>
+              <thead><tr>{lab.table.head.map((h) => <th>{t(h, lang)}</th>)}</tr></thead>
+              <tbody>{lab.table.rows.map((r) => <tr>{r.map((c) => <td>{num(c, lang)}</td>)}</tr>)}</tbody>
+            </table>
+          </div>
+        )}
+
+        {lab.breakdown && (
+          <div class="breakdown reveal">
+            <p class="bt">{t(lab.breakdown.title, lang)}</p>
+            {lab.breakdown.items.map((b) => (
+              <div class="bar">
+                <span class="bl">{b.label}</span>
+                <span class="track"><i style={`--w:${b.value / 30 * 100}%`}></i></span>
+                <span class="bv mono">{num(`${b.value} %`, lang)} <small>{num(b.n, lang)}</small></span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section class="findings">
+        <h2 class="label mono reveal">{es ? 'Lo que encontré' : 'What I found'}</h2>
+        <div class="fgrid">
+          {lab.findings.map((f, i) => (
+            <article class="finding reveal">
+              <span class="num mono">{String(i + 1).padStart(2, '0')}</span>
+              <h3>{t(f.title, lang)}</h3>
+              <p>{t(f.body, lang)}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {lab.embeds && (
+        <section class="embeds">
+          <h2 class="label mono reveal">{es ? 'Visores interactivos' : 'Interactive viewers'}</h2>
+          <p class="sub reveal">{es ? 'Construidos con los datos reales capturados de la red durante las corridas. Abre uno y explóralo.' : 'Built from the real network data captured during the runs. Open one and explore it.'}</p>
+          <div class="egrid">
+            {lab.embeds.map((e) => (
+              <div class="embed reveal">
+                <button type="button" class="eposter" data-embed={u(e.src)} data-title={t(e.title, lang)}>
+                  <img src={u(e.poster)} alt="" loading="lazy" decoding="async" />
+                  <span class="eplay mono">{es ? 'Abrir visor ▶' : 'Open viewer ▶'}</span>
+                </button>
+                <div class="etxt">
+                  <b>{t(e.title, lang)}</b>
+                  <span>{t(e.detail, lang)}</span>
+                  <a class="mono" href={u(e.src)} target="_blank" rel="noopener">{es ? 'Pantalla completa ↗' : 'Full screen ↗'}</a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="figs">
+        <h2 class="label mono reveal">{es ? 'Figuras del informe' : 'Figures from the report'}</h2>
+        <div class="fig-grid">
+          {lab.figures.map((f) => (
+            <a class:list={['fig reveal', { wide: f.wide }]} href={u(f.src)} data-lightbox data-caption={t(f.alt, lang)}>
+              <img src={u(f.src)} alt={t(f.alt, lang)} loading="lazy" decoding="async" />
+              <span>{t(f.alt, lang)}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section class="two closing reveal">
+        <div>
+          <h2 class="label mono">{es ? 'Limitaciones' : 'Limitations'}</h2>
+          <ul class="limits">{lab.limits.map((l) => <li>{t(l, lang)}</li>)}</ul>
+        </div>
+        <div>
+          <h2 class="label mono">{es ? 'Herramientas' : 'Tools'}</h2>
+          <div class="stack">{lab.stack.map((s) => <span class="chip">{s}</span>)}</div>
+          {lab.related && (
+            <a class="related" href={projectPath(lang, lab.related.slug)}>
+              <span>{t(lab.related.label, lang)}</span><i aria-hidden="true">→</i>
+            </a>
+          )}
+        </div>
+      </section>
+
+      <a class="next" href={labPath(lang, next.slug)}>
+        <span class="mono">{es ? 'Siguiente investigación' : 'Next study'}</span>
+        <b class="display">{t(next.title, lang)} →</b>
+      </a>
+    </div>
+  </article>
+</Base>
+
+<dialog class="viewer" id="viewer">
+  <div class="vbar"><b class="vt"></b><a class="vfull mono" target="_blank" rel="noopener">↗</a><button type="button" class="vclose mono" aria-label={es ? 'Cerrar' : 'Close'}>✕</button></div>
+  <iframe title="" allow="fullscreen"></iframe>
+</dialog>
+
+<script>
+  const dlg = document.getElementById('viewer') as HTMLDialogElement | null;
+  if (dlg) {
+    const frame = dlg.querySelector('iframe')!;
+    const vt = dlg.querySelector('.vt')!;
+    const vfull = dlg.querySelector('.vfull') as HTMLAnchorElement;
+    document.querySelectorAll<HTMLButtonElement>('button[data-embed]').forEach((b) => {
+      b.addEventListener('click', () => {
+        frame.src = b.dataset.embed!;
+        frame.title = vt.textContent = b.dataset.title || '';
+        vfull.href = b.dataset.embed!;
+        dlg.showModal();
+      });
+    });
+    const close = () => { dlg.close(); };
+    dlg.querySelector('.vclose')!.addEventListener('click', close);
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+    dlg.addEventListener('close', () => { frame.src = 'about:blank'; });
+  }
+</script>
+
+<style>
+  .hero { padding: 40px 0 56px; border-bottom: 1px solid var(--line); background: radial-gradient(70% 90% at 90% 0%, color-mix(in oklab, var(--tone) 16%, transparent), transparent 70%); }
+  .back { font-size: 12.5px; color: var(--muted); }
+  .back:hover { color: var(--tone); }
+  .kicker { margin: 42px 0 10px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--tone); }
+  .hero h1 { margin: 0; max-width: 18ch; }
+  .tagline { font-size: clamp(18px, 2.1vw, 23px); max-width: 60ch; color: var(--text); opacity: .9; margin: 22px 0 10px; line-height: 1.5; }
+  .role { font-size: 12.5px; color: var(--muted); margin: 0 0 36px; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+  .metrics div { padding: 20px 18px 0 0; display: flex; flex-direction: column; gap: 6px; }
+  .metrics div + div { padding-left: 18px; border-left: 1px solid var(--line-soft); }
+  .metrics b { font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, 4.4vw, 58px); line-height: 1; color: var(--tone); }
+  .metrics span { font-size: 13.5px; color: var(--muted); max-width: 24ch; }
+
+  .label { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--tone); font-weight: 400; margin: 0 0 18px; }
+  section { margin-top: 72px; }
+  .q p { font-family: var(--font-display); font-size: clamp(22px, 2.6vw, 32px); line-height: 1.3; max-width: 34ch; margin: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+  .setup { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .setup div { display: grid; grid-template-columns: 130px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+  .setup dt { font: 12px var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding-top: 3px; }
+  .setup dd { margin: 0; font-size: 15px; }
+  .method { margin: 0; padding: 0; list-style: none; counter-reset: m; display: grid; gap: 16px; }
+  .method li { counter-increment: m; position: relative; padding-left: 44px; font-size: 15.5px; line-height: 1.6; color: var(--text); opacity: .9; }
+  .method li::before { content: counter(m, decimal-leading-zero); position: absolute; left: 0; top: 1px; font: 12px var(--font-mono); color: var(--tone); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .charts.solo { grid-template-columns: 1fr; }
+  .charts .full { grid-column: 1 / -1; max-width: 860px; width: 100%; justify-self: center; }
+  .table { margin-top: 22px; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  caption { text-align: left; padding: 14px 16px 6px; font: 12px var(--font-mono); color: var(--muted); }
+  th, td { padding: 10px 16px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font: 500 11.5px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--line); }
+  td { font-family: var(--font-mono); font-size: 13.5px; border-bottom: 1px solid var(--line-soft); }
+  tbody tr:last-child td { border-bottom: 0; color: var(--tone); }
+  tbody tr:hover td { background: var(--row-hover); }
+
+  .breakdown { margin-top: 22px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); display: grid; gap: 10px; }
+  .bt { margin: 0 0 6px; font-size: 14.5px; font-weight: 600; }
+  .bar { display: grid; grid-template-columns: minmax(180px, 300px) 1fr 130px; gap: 14px; align-items: center; font-size: 14px; }
+  .bl { color: var(--muted); }
+  .track { height: 10px; border-radius: 5px; background: var(--line-soft); overflow: hidden; }
+  .track i { display: block; height: 100%; width: var(--w); background: var(--tone); border-radius: 5px; transform-origin: left; }
+  :global(.reveal) .track i { transform: scaleX(0); }
+  :global(.reveal.in) .track i { transform: scaleX(1); transition: transform 1.2s var(--ease) .2s; }
+  .bv { font-size: 13px; text-align: right; }
+  .bv small { color: var(--faint); margin-left: 6px; }
+
+  .fgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .finding { position: relative; padding: 26px 24px 24px; border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); background: var(--bg-2); overflow: hidden; }
+  .finding::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--tone); opacity: .8; }
+  .num { font-size: 12px; color: var(--tone); }
+  .finding h3 { font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.1; margin: 8px 0 10px; }
+  .finding p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
+
+  .sub { color: var(--muted); margin: -8px 0 18px; }
+  .egrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .embed { border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); overflow: hidden; background: var(--bg-2); display: flex; flex-direction: column; }
+  .eposter { position: relative; border: 0; padding: 0; cursor: pointer; aspect-ratio: 16 / 11; background: #000; overflow: hidden; }
+  .eposter img { width: 100%; height: 100%; object-fit: cover; transition: transform .7s var(--ease), opacity .3s; opacity: .85; }
+  .eposter:hover img { transform: scale(1.04); opacity: 1; }
+  .eplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 999px; background: var(--tone); color: var(--on-tone); font-size: 12.5px; font-weight: 600; }
+  .viewer { width: min(1400px, 94vw); height: 90vh; padding: 0; border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); background: #000; color: var(--text); overflow: hidden; }
+  .viewer::backdrop { background: rgba(5,6,4,.82); backdrop-filter: blur(4px); }
+  .viewer[open] { display: flex; flex-direction: column; }
+  .vbar { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+  .vt { flex: 1; font-size: 14px; }
+  .vfull, .vclose { font-size: 14px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  .vfull:hover, .vclose:hover { color: var(--tone); border-color: var(--tone); }
+  .viewer iframe { flex: 1; width: 100%; border: 0; background: #000; }
+  .etxt { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; }
+  .etxt b { font-size: 15px; }
+  .etxt span { font-size: 13.5px; color: var(--muted); }
+  .etxt a { font-size: 12px; color: var(--tone); margin-top: 6px; }
+
+  .fig-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .fig { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #f4f3ef; transition: transform .4s var(--ease), border-color .2s; }
+  .fig.wide { grid-column: 1 / -1; }
+  .fig:hover { transform: translateY(-3px); border-color: var(--tone); }
+  .fig img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #fff; }
+  .fig.wide img { aspect-ratio: auto; max-height: 520px; }
+  .fig span { padding: 10px 14px; font-size: 13px; color: var(--muted); background: var(--bg-2); }
+
+  .limits { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .limits li { padding-left: 22px; position: relative; color: var(--muted); font-size: 15px; }
+  .limits li::before { content: '—'; position: absolute; left: 0; color: var(--faint); }
+  .stack { display: flex; flex-wrap: wrap; gap: 6px; }
+  .related { margin-top: 22px; display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); transition: border-color .2s; }
+  .related:hover { border-color: var(--tone); }
+  .related i { font-style: normal; color: var(--tone); font-size: 20px; }
+
+  .next { display: flex; flex-direction: column; gap: 8px; margin-top: 90px; padding: 44px 0 10px; border-top: 1px solid var(--line); }
+  .next .mono { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .next b { font-weight: 400; font-size: clamp(28px, 4vw, 52px); transition: color .2s; }
+  .next:hover b { color: var(--tone); }
+
+  @media (max-width: 900px) {
+    .two, .charts, .fgrid, .egrid { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .metrics div + div:nth-child(3) { padding-left: 0; border-left: 0; }
+    .bar { grid-template-columns: 1fr 90px; }
+    .bar .track { grid-column: 1 / -1; grid-row: 2; }
+  }
+  @media (max-width: 600px) {
+    .setup div { grid-template-columns: 1fr; gap: 4px; }
+    .fig-grid { grid-template-columns: 1fr; }
+  }
+</style>

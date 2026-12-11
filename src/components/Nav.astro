@@ -1,0 +1,82 @@
+---
+import { t, ui, homePath, type Lang } from '../i18n';
+interface Props { lang: Lang; alt: string }
+const { lang, alt } = Astro.props;
+const home = homePath(lang);
+const links = [
+  ['work', '#trabajo'],
+  ['awards', '#logros'],
+  ['community', '#comunidad'],
+  ['research', '#investigacion'],
+  ['experience', '#experiencia'],
+  ['certs', '#certificaciones'],
+] as const;
+---
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href={home} aria-label="Raúl Lozano">
+      <span class="mark">RL</span><span class="name">Raúl Lozano</span>
+    </a>
+    <nav aria-label={lang === 'es' ? 'Secciones' : 'Sections'}>
+      {links.map(([k, h]) => <a href={`${home}${h}`}>{t(ui.nav[k], lang)}</a>)}
+    </nav>
+    <div class="right">
+      <div class="lang" role="group" aria-label="Idioma / Language">
+        <a href={lang === 'es' ? undefined : alt} aria-current={lang === 'es' ? 'true' : undefined}>ES</a>
+        <a href={lang === 'en' ? undefined : alt} aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+      </div>
+      <button type="button" class="theme" data-theme-toggle aria-label={lang === 'es' ? 'Cambiar entre modo claro y oscuro' : 'Switch between light and dark mode'} title={lang === 'es' ? 'Modo claro / oscuro' : 'Light / dark mode'}>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+      </button>
+      <a class="btn primary cta" href={`${home}#contacto`}>{t(ui.nav.contact, lang)}</a>
+    </div>
+  </div>
+</header>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  const root = document.documentElement;
+  const sync = () => btn?.setAttribute('aria-pressed', String(root.dataset.theme === 'light'));
+  sync();
+  btn?.addEventListener('click', () => {
+    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+    root.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch {}
+    sync();
+  });
+</script>
+
+<style>
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    background: color-mix(in oklab, var(--bg) 72%, transparent);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .nav-in { display: flex; align-items: center; gap: 20px; height: 66px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; flex-shrink: 0; }
+  .mark {
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px;
+    background: var(--accent); color: var(--accent-ink);
+    font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+  }
+  nav { display: flex; gap: 4px; margin-left: auto; }
+  nav a { font-size: 14px; color: var(--muted); padding: 8px 12px; border-radius: 999px; transition: color .2s, background .2s; }
+  nav a:hover { color: var(--text); background: var(--surface); }
+  .right { display: flex; align-items: center; gap: 12px; }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; font-family: var(--font-mono); font-size: 12px; }
+  .lang a { padding: 4px 9px; border-radius: 999px; color: var(--muted); }
+  .lang a[href]:hover { color: var(--text); }
+  .lang a[aria-current] { background: var(--surface-2); color: var(--text); }
+  .cta { padding: 9px 16px; font-size: 13.5px; }
+  .theme { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; transition: color .2s, border-color .2s, transform .4s var(--ease); }
+  .theme:hover { color: var(--text); border-color: var(--line-strong); transform: rotate(-20deg); }
+  .theme svg { width: 17px; height: 17px; }
+  :global([data-theme='light']) .theme .sun { display: none; }
+  :global([data-theme='dark']) .theme .moon { display: none; }
+  @media (max-width: 1120px) { nav a { padding: 8px 9px; font-size: 13.5px; } }
+  @media (max-width: 1040px) { nav { display: none; } .right { margin-left: auto; } }
+  @media (max-width: 520px) { .name { display: none; } .cta { display: none; } }
+</style>

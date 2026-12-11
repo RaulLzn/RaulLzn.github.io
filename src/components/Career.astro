@@ -1,0 +1,108 @@
+---
+import { t, ui, type Lang } from '../i18n';
+import { experience, education } from '../data/profile';
+import { certs } from '../data/achievements';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const venture = {
+  org: 'Serenqo',
+  role: { es: 'Fundador y desarrollador principal', en: 'Founder & lead developer' },
+  place: { es: 'Colombia · Software a la medida', en: 'Colombia · Custom software' },
+  period: { es: '2026 – hoy', en: '2026 – now' },
+  points: [
+    { es: 'Software a la medida para pymes —ERP, CRM, finanzas y automatización con IA— con acompañamiento directo al cliente, rumbo a un SaaS multi-tenant.', en: 'Custom software for SMBs —ERP, CRM, finance and AI automation— with hands-on client support, heading toward a multi-tenant SaaS.' },
+    { es: 'ERP desplegado y en uso en un negocio de servicios: agenda, clientes, inventario con alertas de stock, proveedores, caja y finanzas, permisos por rol y reportes y textos de marketing con IA.', en: 'An ERP deployed and in use at a service business: scheduling, customers, inventory with stock alerts, suppliers, cash register and finance, role-based permissions, and AI-generated reports and marketing copy.' },
+    { es: 'Infraestructura propia: servidor con Docker Compose y Nginx sin puertos abiertos, acceso por Tailscale y Cloudflare Tunnel, despliegue solo si pasan las pruebas y el escaneo de seguridad.', en: 'Own infrastructure: a Docker Compose and Nginx server with no open ports, access via Tailscale and Cloudflare Tunnel, and deploys gated on tests and security scans.' },
+    { es: 'En construcción: un gestor de proyectos de ingeniería civil con 19 módulos y app de escritorio, una tienda con generador de modelos 3D por IA y un agente de código propio en Rust.', en: 'In progress: a 19-module civil-engineering project manager with a desktop app, a store with an AI 3D-model generator, and our own coding agent in Rust.' },
+  ],
+};
+const jobs = [venture, ...experience];
+---
+<section id="experiencia" class="block">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="eyebrow"><span class="idx">05</span> {t(ui.experience.eyebrow, lang)}</span>
+        <h2 class="section-title" set:html={t(ui.experience.title, lang)} />
+      </div>
+    </div>
+
+    <div class="cols">
+      <div>
+        <h3 class="col-title mono">{t(ui.experience.work, lang)}</h3>
+        <ol class="timeline">
+          {jobs.map((j) => (
+            <li class="reveal">
+              <span class="knot" aria-hidden="true"></span>
+              <div class="head">
+                <div>
+                  <h4>{t(j.role, lang)}</h4>
+                  <p class="org">{t(j.org, lang)} · <span>{t(j.place, lang)}</span></p>
+                </div>
+                <span class="period mono">{t(j.period, lang)}</span>
+              </div>
+              <ul>{j.points.map((p) => <li>{t(p, lang)}</li>)}</ul>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div>
+        <h3 class="col-title mono">{t(ui.experience.edu, lang)}</h3>
+        <ul class="edu">
+          {education.map((e) => (
+            <li class="reveal">
+              <span class="period mono">{t(e.period, lang)}</span>
+              <h4>{t(e.title, lang)}</h4>
+              <p class="org">{t(e.org, lang)}</p>
+              <p class="det">{t(e.detail, lang)}</p>
+            </li>
+          ))}
+        </ul>
+
+        <h3 id="certificaciones" class="col-title mono certs-title">{t(ui.certs.eyebrow, lang)}</h3>
+        <ul class="certs">
+          {certs.map((c) => (
+            <li class="cert reveal">
+              <span class="mono-ico" aria-hidden="true">{c.issuer.split(' ').map((w) => w[0]).join('').slice(0, 3)}</span>
+              <div>
+                <b>{t(c.name, lang)}</b>
+                <span>{c.issuer} · {c.year}</span>
+              </div>
+              <span class="area">{t(c.area, lang)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 56px; }
+  .col-title { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 400; margin: 0 0 18px; }
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 1px solid var(--line); }
+  .timeline > li { position: relative; padding: 0 0 34px 8px; }
+  .knot { position: absolute; left: -29px; top: 7px; width: 13px; height: 13px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
+  .head { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
+  h4 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.005em; }
+  .org { margin: 3px 0 0; color: var(--text); opacity: .8; font-size: 14.5px; }
+  .org span { color: var(--muted); }
+  .period { font-size: 12px; color: var(--faint); white-space: nowrap; }
+  .timeline ul { margin: 12px 0 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; display: grid; gap: 6px; }
+  .timeline ul li::marker { color: var(--faint); }
+
+  .edu { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  .edu li { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); }
+  .edu h4 { margin-top: 6px; font-size: 16.5px; }
+  .det { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); }
+
+  .certs-title { margin-top: 44px; scroll-margin-top: 100px; }
+  .certs { list-style: none; margin: 0; padding: 0; }
+  .cert { display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+  .mono-ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); font: 600 11px var(--font-mono); color: var(--accent); }
+  .cert b { display: block; font-size: 14.5px; font-weight: 600; }
+  .cert span { font-size: 13px; color: var(--muted); }
+  .cert .area { font: 400 11.5px var(--font-mono); color: var(--faint); }
+  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+</style>

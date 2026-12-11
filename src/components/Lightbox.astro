@@ -1,0 +1,46 @@
+---
+// Visor a pantalla completa para cualquier enlace con data-lightbox (imágenes y videos).
+import type { Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<dialog id="lightbox" aria-label={lang === 'es' ? 'Visor' : 'Viewer'}>
+  <button class="close" type="button" aria-label={lang === 'es' ? 'Cerrar' : 'Close'}>✕</button>
+  <div class="stage"></div>
+  <p class="cap"></p>
+</dialog>
+
+<script>
+  const dlg = document.getElementById('lightbox') as HTMLDialogElement;
+  const stage = dlg.querySelector('.stage')!;
+  const cap = dlg.querySelector('.cap')!;
+  document.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-lightbox]');
+    if (!a) return;
+    e.preventDefault();
+    const src = a.getAttribute('href')!;
+    stage.innerHTML = /\.(mp4|webm)$/i.test(src)
+      ? `<video src="${src}" controls autoplay playsinline></video>`
+      : `<img src="${src}" alt="">`;
+    cap.textContent = a.dataset.caption || '';
+    dlg.showModal();
+  });
+  const close = () => { dlg.close(); stage.innerHTML = ''; };
+  dlg.querySelector('.close')!.addEventListener('click', close);
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+  dlg.addEventListener('cancel', () => { stage.innerHTML = ''; });
+</script>
+
+<style>
+  dialog {
+    width: min(96vw, 1400px); max-height: 94vh; padding: 0; border: 1px solid var(--line); border-radius: 16px;
+    background: #0c0d0b; color: var(--text); overflow: hidden;
+  }
+  dialog::backdrop { background: rgba(5, 6, 4, .82); backdrop-filter: blur(6px); }
+  .stage { display: grid; place-items: center; max-height: calc(94vh - 56px); overflow: auto; }
+  .stage :global(img), .stage :global(video) { max-width: 100%; max-height: calc(94vh - 56px); object-fit: contain; }
+  .cap { margin: 0; padding: 14px 18px; font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--line); }
+  .cap:empty { display: none; }
+  .close { position: absolute; top: 10px; right: 10px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: rgba(12, 13, 11, .8); cursor: pointer; }
+  .close:hover { border-color: var(--accent); color: var(--accent); }
+</style>

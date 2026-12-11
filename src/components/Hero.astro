@@ -1,0 +1,159 @@
+---
+import { t, ui, url, type Lang } from '../i18n';
+import { profile, stats } from '../data/profile';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const roles = profile.roles[lang];
+const lead = lang === 'es' ? 'Construyo' : 'I build';
+const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toLocaleString(lang === 'es' ? 'es-CO' : 'en-US'));
+---
+<section class="hero">
+  <div class="wrap grid">
+    <div class="copy">
+      <p class="status reveal"><span class="dot" aria-hidden="true"></span>{t(ui.hero.status, lang)} · {profile.location}</p>
+      <h1 class="display reveal">Raúl<br />Lozano<span class="period">.</span></h1>
+      <p class="rotator reveal" aria-live="polite">
+        <span class="lead">{lead}</span>
+        <span class="words" data-words={JSON.stringify(roles)}><em>{roles[0]}</em></span>
+      </p>
+      <p class="intro reveal">{t(profile.intro, lang)}</p>
+      <div class="actions reveal">
+        <a class="btn primary" href="#trabajo">{t(ui.hero.seeWork, lang)}
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10m0 0 4-4m-4 4-4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        {profile.cv && <a class="btn" href={url(`/${profile.cv[lang]}`)} download>{t(lang === 'es' ? ui.hero.cvEs : ui.hero.cvEn, lang)}</a>}
+        <a class="btn ghost" href={profile.github} target="_blank" rel="noopener" aria-label="GitHub">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
+        <a class="btn ghost" href={profile.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 1.15C0 .52.53 0 1.18 0h13.64C15.47 0 16 .52 16 1.15v13.7c0 .63-.53 1.15-1.18 1.15H1.18C.53 16 0 15.48 0 14.85V1.15zm4.94 12.24V6.17H2.54v7.22h2.4zM3.74 5.18c.84 0 1.36-.55 1.36-1.25-.02-.71-.52-1.25-1.35-1.25-.82 0-1.36.54-1.36 1.25 0 .7.52 1.25 1.33 1.25h.02zm4.92 8.21V9.36c0-.22.02-.43.08-.59.17-.43.57-.88 1.23-.88.87 0 1.22.66 1.22 1.64v3.86h2.4V9.25c0-2.22-1.18-3.25-2.76-3.25-1.27 0-1.84.7-2.16 1.2v.02h-.02l.02-.02V6.17h-2.4c.03.68 0 7.22 0 7.22h2.4z"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="term reveal" aria-hidden="true">
+      <div class="term-bar"><span></span><span></span><span></span><b>~/raul — zsh</b></div>
+      <pre class="term-body" data-term={JSON.stringify(lang === 'es'
+        ? [
+          ['$ whoami', 'raul · dev backend / full-stack / IA'],
+          ['$ ls logros/', '🥇 voxel51-hackathon  🏛 datos.gov.co  🎤 4 ponencias'],
+          ['$ cat stack.txt', 'java · python · typescript · rust'],
+          ['$ ./deploy --prod', '✓ 7 servicios · 350+ tests · CI verde'],
+        ]
+        : [
+          ['$ whoami', 'raul · backend / full-stack / AI dev'],
+          ['$ ls achievements/', '🥇 voxel51-hackathon  🏛 datos.gov.co  🎤 4 talks'],
+          ['$ cat stack.txt', 'java · python · typescript · rust'],
+          ['$ ./deploy --prod', '✓ 7 services · 350+ tests · CI green'],
+        ])}></pre>
+    </div>
+  </div>
+
+  <div class="wrap stats">
+    {stats.map((s) => (
+      <div class="stat reveal">
+        <span class="num"><span data-count={s.value}>{fmt(s.value)}</span>{s.suffix}</span>
+        <span class="lbl">{t(s.label, lang)}</span>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  // Rotador de roles
+  document.querySelectorAll<HTMLElement>('.words').forEach((el) => {
+    const words: string[] = JSON.parse(el.dataset.words || '[]');
+    if (words.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let i = 0;
+    setInterval(() => {
+      i = (i + 1) % words.length;
+      const em = el.querySelector('em')!;
+      em.classList.add('out');
+      setTimeout(() => { em.textContent = words[i]; em.classList.remove('out'); }, 320);
+    }, 2600);
+  });
+
+  // Terminal que escribe sola
+  const pre = document.querySelector<HTMLElement>('.term-body');
+  if (pre) {
+    const lines: [string, string][] = JSON.parse(pre.dataset.term || '[]');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    (async () => {
+      if (reduce) { pre.textContent = lines.map(([c, o]) => `${c}\n${o}`).join('\n\n'); return; }
+      while (true) {
+        pre.innerHTML = '';
+        for (const [cmd, out] of lines) {
+          const c = document.createElement('div'); c.className = 'cmd'; pre.appendChild(c);
+          for (const ch of cmd) { c.textContent += ch; await sleep(38 + Math.random() * 40); }
+          await sleep(260);
+          const o = document.createElement('div'); o.className = 'out'; o.textContent = out; pre.appendChild(o);
+          await sleep(700);
+        }
+        const cur = document.createElement('div'); cur.className = 'cmd'; cur.innerHTML = '$ <i class="cursor"></i>'; pre.appendChild(cur);
+        await sleep(4200);
+      }
+    })();
+  }
+
+  // Contadores
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    const el = e.target as HTMLElement; io.unobserve(el);
+    const end = parseFloat(el.dataset.count || '0'); const dec = Number.isInteger(end) ? 0 : 1;
+    const t0 = performance.now(); const dur = 1200;
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / dur); const v = end * (1 - Math.pow(1 - p, 3));
+      el.textContent = v.toFixed(dec).replace('.', document.documentElement.lang === 'es' ? ',' : '.');
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }), { threshold: 0.6 });
+  document.querySelectorAll('[data-count]').forEach((el) => io.observe(el));
+</script>
+
+<style>
+  .hero { padding: 72px 0 32px; }
+  .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; align-items: center; }
+  .status { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); margin: 0 0 28px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 60%, transparent); animation: ping 2.2s infinite; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 55%, transparent); } 80%, 100% { box-shadow: 0 0 0 10px transparent; } }
+  h1 { font-size: clamp(76px, 12vw, 168px); margin: 0; }
+  .period { color: var(--accent); }
+  .rotator { font-size: clamp(22px, 2.6vw, 30px); margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: .35em; align-items: baseline; }
+  .rotator .lead { color: var(--muted); }
+  .rotator em { font-family: var(--font-display); font-size: 1.25em; color: var(--text); display: inline-block; transition: opacity .3s, transform .3s var(--ease), filter .3s; }
+  .rotator em.out { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+  .intro { color: var(--muted); font-size: 17px; max-width: 56ch; margin: 22px 0 32px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn.ghost { padding: 12px; }
+
+  .term {
+    border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(180deg, var(--surface), var(--bg-2));
+    box-shadow: 0 40px 80px -40px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.04);
+    overflow: hidden; transform: rotate(1.2deg);
+  }
+  .term-bar { display: flex; align-items: center; gap: 7px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .term-bar span { width: 10px; height: 10px; border-radius: 50%; background: #34362f; }
+  .term-bar b { margin-left: 10px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 400; color: var(--faint); }
+  .term-body { margin: 0; padding: 20px 20px 26px; min-height: 300px; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.7; white-space: pre-wrap; color: var(--muted); }
+  .term-body :global(.cmd) { color: var(--text); }
+  .term-body :global(.out) { color: var(--accent); margin-bottom: 12px; opacity: .9; }
+  .term-body :global(.cursor) { display: inline-block; width: 8px; height: 16px; background: var(--accent); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 72px; border-top: 1px solid var(--line); }
+  .stat { padding: 26px 20px 8px 0; border-right: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 6px; }
+  .stat:last-child { border-right: 0; }
+  .stat + .stat { padding-left: 22px; }
+  .num { font-family: var(--font-display); font-size: clamp(44px, 5vw, 64px); line-height: 1; }
+  .lbl { font-size: 13.5px; color: var(--muted); max-width: 24ch; }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+    .term { transform: none; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stat:nth-child(2) { border-right: 0; }
+    .stat:nth-child(3) { padding-left: 0; }
+  }
+</style>

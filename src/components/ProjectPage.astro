@@ -1,0 +1,266 @@
+---
+import Base from '../layouts/Base.astro';
+import Demo from './Demo.astro';
+import { t, num, ui, url, homePath, projectPath, labPath, type Lang } from '../i18n';
+import { details } from '../data/details';
+import { labs } from '../data/labs';
+import { projects, categories, type Project } from '../data/projects';
+interface Props { lang: Lang; project: Project }
+const { lang, project: p } = Astro.props;
+const title = t(p.title, lang);
+const idx = projects.findIndex((x) => x.slug === p.slug);
+const next = projects[(idx + 1) % projects.length];
+const alt = projectPath(lang === 'es' ? 'en' : 'es', p.slug);
+const d = details[p.slug];
+const es = lang === 'es';
+const study = labs.find((l) => l.related?.slug === p.slug);
+const image = p.gallery?.[0]?.src ?? (p.demo && 'poster' in p.demo ? p.demo.poster : undefined);
+---
+<Base lang={lang} title={`${title} — Raúl Lozano`} description={t(p.summary, lang)} alt={alt} image={image}>
+  <article class="wrap case">
+    <a class="back mono" href={`${homePath(lang)}#trabajo`}>← {t(ui.work.back, lang)}</a>
+
+    <header class="head">
+      <div class="badges">
+        {p.award && <span class={`badge ${p.award.tone}`}>{t(p.award.label, lang)}</span>}
+        {p.categories.map((c) => <span class="chip">{t(categories[c], lang)}</span>)}
+      </div>
+      <h1 class="display">{title}</h1>
+      <p class="tagline">{t(p.tagline, lang)}</p>
+      <p class="summary">{t(p.summary, lang)}</p>
+      <div class="links">
+        {p.links?.live && <a class="btn primary" href={p.links.live} target="_blank" rel="noopener">{t(ui.work.live, lang)} ↗</a>}
+        {p.links?.code && <a class="btn" href={p.links.code} target="_blank" rel="noopener">{t(ui.work.code, lang)} ↗</a>}
+      </div>
+    </header>
+
+    <dl class="facts">
+      <div><dt>{t(ui.work.role, lang)}</dt><dd>{t(p.role, lang)}{p.team && <><br /><span>{t(p.team, lang)}</span></>}</dd></div>
+      <div><dt>{t(ui.work.year, lang)}</dt><dd>{p.year}</dd></div>
+      <div><dt>{t(ui.work.status, lang)}</dt><dd>{t(p.status, lang)}</dd></div>
+      <div class="wide"><dt>{t(ui.work.stack, lang)}</dt><dd class="stack">{p.stack.map((s) => <span class="chip">{s}</span>)}</dd></div>
+    </dl>
+
+    {p.demo && <div class="demo-wrap"><Demo demo={p.demo} lang={lang} title={title} size="hero" /></div>}
+
+    {p.confidential && <p class="note">🔒 {t(ui.work.confidential, lang)}</p>}
+
+    <div class="body">
+      {p.highlights.length > 0 && (
+        <section>
+          <h2 class="mono">{t(ui.work.highlights, lang)}</h2>
+          <ul class="hl">{p.highlights.map((h) => <li>{t(h, lang)}</li>)}</ul>
+        </section>
+      )}
+      {p.body.length > 0 && <section class="prose">{p.body.map((b) => <p>{t(b, lang)}</p>)}</section>}
+    </div>
+
+
+    {d && (
+      <div class="deep">
+        <section class="problem reveal">
+          <h2 class="lbl mono">{es ? 'El problema' : 'The problem'}</h2>
+          <p>{t(d.problem, lang)}</p>
+        </section>
+
+        {d.metrics && (
+          <div class="kpis reveal">
+            {d.metrics.map((k) => <div><b>{num(k.v, lang)}</b><span>{t(k.l, lang)}</span></div>)}
+          </div>
+        )}
+
+        <section class="arch">
+          <div class="arch-head reveal">
+            <h2 class="lbl mono">{es ? 'Arquitectura' : 'Architecture'}</h2>
+            <p>{t(d.architecture.intro, lang)}</p>
+          </div>
+          <ol class="layers">
+            {d.architecture.layers.map((l, i) => (
+              <li class="layer reveal" style={`--i:${i}`}>
+                <span class="li mono">{String(i + 1).padStart(2, '0')}</span>
+                <div class="lt">
+                  <b>{typeof l.name === 'string' ? l.name : t(l.name, lang)}</b>
+                  <span>{t(l.detail, lang)}</span>
+                </div>
+                {l.tech && <div class="ltech">{l.tech.map((x) => <i class="chip">{x}</i>)}</div>}
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {d.diagrams && d.diagrams.length > 0 && (
+          <section class="diagrams">
+            <h2 class="lbl mono reveal">{es ? 'Diagramas' : 'Diagrams'}</h2>
+            <div class="dg">
+              {d.diagrams.map((g, i) => (
+                <a class:list={['dia reveal', { first: i === 0 }]} href={url(`/${g.src}`)} data-lightbox data-caption={t(g.alt, lang)}>
+                  <img src={url(`/${g.src}`)} alt={t(g.alt, lang)} loading="lazy" decoding="async" />
+                  <span>{t(g.alt, lang)}</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section class="decisions">
+          <h2 class="lbl mono reveal">{es ? 'Decisiones de diseño' : 'Design decisions'}</h2>
+          <div class="dec-grid">
+            {d.decisions.map((x, i) => (
+              <article class="dec reveal">
+                <span class="mono">{es ? 'Decisión' : 'Decision'} {String(i + 1).padStart(2, '0')}</span>
+                <h3>{t(x.title, lang)}</h3>
+                <p>{t(x.why, lang)}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {(d.development || d.lessons) && (
+          <section class="dev reveal">
+            {d.development && (
+              <div>
+                <h2 class="lbl mono">{es ? 'Cómo se construyó' : 'How it was built'}</h2>
+                <dl>{d.development.map((x) => <div><dt class="mono">{t(x.k, lang)}</dt><dd>{t(x.v, lang)}</dd></div>)}</dl>
+              </div>
+            )}
+            {d.lessons && (
+              <div>
+                <h2 class="lbl mono">{es ? 'Lo que aprendí' : 'What I learned'}</h2>
+                <ul class="lessons">{d.lessons.map((x) => <li>{t(x, lang)}</li>)}</ul>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+    )}
+
+    {study && (
+      <a class="study-link reveal" href={labPath(lang, study.slug)}>
+        <span class="mono">{es ? 'Estudio relacionado' : 'Related study'}</span>
+        <b>{t(study.title, lang)}</b>
+        <span class="sv"><em>{num(study.hero[0].v, lang)}</em> {t(study.hero[0].l, lang)}</span>
+        <i aria-hidden="true">→</i>
+      </a>
+    )}
+
+    {p.gallery && p.gallery.length > 0 && (
+      <section class="gallery">
+        <h2 class="mono">{t(ui.work.gallery, lang)}</h2>
+        <div class="g">
+          {p.gallery.map((g) => (
+            <a class:list={['shot', g.kind ?? 'screen']} href={url(`/${g.src}`)} data-lightbox data-caption={t(g.alt, lang)}>
+              <img src={url(`/${g.src}`)} alt={t(g.alt, lang)} loading="lazy" decoding="async" />
+              <span>{t(g.alt, lang)}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <a class="next" href={projectPath(lang, next.slug)}>
+      <span class="mono">{t(ui.work.next, lang)}</span>
+      <b class="display">{t(next.title, lang)} →</b>
+    </a>
+  </article>
+</Base>
+
+<style>
+  .case { padding: 40px 0 0; }
+  .back { font-size: 12.5px; color: var(--muted); }
+  .back:hover { color: var(--accent); }
+  .head { padding: 40px 0 34px; max-width: 900px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  h1 { font-size: clamp(56px, 9vw, 120px); margin: 22px 0 14px; }
+  .tagline { font-size: clamp(20px, 2.4vw, 26px); margin: 0; color: var(--text); }
+  .summary { color: var(--muted); font-size: 17px; max-width: 64ch; }
+  .links { display: flex; gap: 10px; margin-top: 22px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr) 2fr; gap: 0; margin: 0 0 40px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .facts div { padding: 18px 18px 18px 0; }
+  .facts div + div { padding-left: 18px; border-left: 1px solid var(--line-soft); }
+  dt { font: 400 11.5px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-bottom: 6px; }
+  dd { margin: 0; font-size: 15px; }
+  dd span { color: var(--muted); font-size: 13.5px; }
+  .stack { display: flex; flex-wrap: wrap; gap: 6px; }
+  .demo-wrap { max-width: 1060px; margin: 0 auto; }
+  .note { max-width: 760px; margin: 20px auto 0; padding: 12px 16px; border: 1px dashed var(--line); border-radius: 10px; font-size: 14px; color: var(--muted); text-align: center; }
+  .body { display: grid; grid-template-columns: 1fr 1.3fr; gap: 56px; margin: 64px 0; }
+  .body h2, .gallery h2 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 400; margin: 0 0 16px; }
+  .hl { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .hl li { padding-left: 22px; position: relative; font-size: 15.5px; }
+  .hl li::before { content: ''; position: absolute; left: 0; top: .62em; width: 10px; height: 2px; background: var(--accent); }
+  .prose p { font-size: 17.5px; line-height: 1.7; color: var(--text); opacity: .88; margin: 0 0 18px; }
+  .gallery .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .shot { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg-2); transition: border-color .2s, transform .4s var(--ease); }
+  .shot:hover { border-color: var(--line-strong); transform: translateY(-3px); }
+  .shot img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+  .shot.diagram img { object-fit: contain; background: #f4f3ef; padding: 10px; }
+  .shot.phone img { object-fit: contain; background: radial-gradient(var(--glow), var(--surface-2)); padding: 14px 0; }
+  .shot span { padding: 10px 14px; font-size: 13px; color: var(--muted); }
+  .next { display: flex; flex-direction: column; gap: 8px; margin-top: 90px; padding: 44px 0 10px; border-top: 1px solid var(--line); }
+  .next .mono { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .next b { font-weight: 400; font-size: clamp(40px, 6vw, 80px); transition: color .2s; }
+  .next:hover b { color: var(--accent); }
+  @media (max-width: 860px) {
+    .facts { grid-template-columns: 1fr 1fr; }
+    .facts div.wide { grid-column: 1 / -1; padding-left: 0; border-left: 0; border-top: 1px solid var(--line-soft); }
+    .facts div:nth-child(3) { padding-left: 0; border-left: 0; }
+    .body { grid-template-columns: 1fr; gap: 32px; }
+  }
+
+  .deep { margin: 20px 0 0; }
+  .deep section { margin-top: 80px; }
+  .lbl { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 400; margin: 0 0 18px; }
+  .problem p { font-family: var(--font-display); font-size: clamp(22px, 2.7vw, 34px); line-height: 1.28; max-width: 36ch; margin: 0; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top: 48px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .kpis div { padding: 22px 18px 22px 0; display: flex; flex-direction: column; gap: 6px; }
+  .kpis div + div { padding-left: 18px; border-left: 1px solid var(--line-soft); }
+  .kpis b { font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, 4vw, 52px); line-height: 1; color: var(--accent); }
+  .kpis span { font-size: 13.5px; color: var(--muted); max-width: 26ch; }
+  .arch-head { display: grid; grid-template-columns: 220px 1fr; gap: 32px; align-items: start; margin-bottom: 26px; }
+  .arch-head .lbl { margin: 4px 0 0; }
+  .arch-head p { margin: 0; font-size: 17px; line-height: 1.65; max-width: 70ch; opacity: .9; }
+  .layers { list-style: none; margin: 0; padding: 0; position: relative; display: grid; gap: 10px; }
+  .layers::before { content: ''; position: absolute; left: 27px; top: 24px; bottom: 24px; width: 1px; background: linear-gradient(var(--accent), var(--line) 80%); opacity: .6; }
+  .layer { position: relative; display: grid; grid-template-columns: 56px 1fr auto; gap: 18px; align-items: center; padding: 16px 20px 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); transition: border-color .25s, transform .4s var(--ease); }
+  .layer:hover { border-color: color-mix(in oklab, var(--accent) 50%, var(--line)); transform: translateX(4px); }
+  .li { justify-self: center; z-index: 1; font-size: 11.5px; color: var(--accent); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; }
+  .lt { display: flex; flex-direction: column; gap: 4px; }
+  .lt b { font-size: 16px; font-weight: 600; }
+  .lt span { font-size: 14.5px; color: var(--muted); line-height: 1.55; }
+  .ltech { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 300px; }
+  .ltech i { font-style: normal; }
+  .dg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .dia { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #fff; transition: transform .4s var(--ease), border-color .2s; }
+  .dia.first { grid-column: 1 / -1; }
+  .dia:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .dia img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; padding: 12px; background: #fff; }
+  .dia.first img { aspect-ratio: auto; max-height: 620px; }
+  .dia span { padding: 10px 14px; font-size: 13px; color: var(--muted); background: var(--bg-2); border-top: 1px solid var(--line); }
+  .dec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .dec { padding: 22px; border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); background: var(--bg-2); position: relative; overflow: hidden; }
+  .dec::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 2px; background: linear-gradient(90deg, var(--accent), transparent); }
+  .dec .mono { font-size: 11.5px; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+  .dec h3 { margin: 10px 0 8px; font-family: var(--font-display); font-weight: 400; font-size: 23px; line-height: 1.15; }
+  .dec p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+  .dev { display: grid; grid-template-columns: 1.4fr 1fr; gap: 56px; }
+  .dev:not(:has(> div + div)) { grid-template-columns: 1fr; }
+  .dev dl { margin: 0; border-top: 1px solid var(--line); }
+  .dev dl div { display: grid; grid-template-columns: 150px 1fr; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+  .dev dt { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+  .dev dd { margin: 0; font-size: 15px; }
+  .lessons { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+  .lessons li { padding: 14px 16px; border-left: 3px solid var(--gold); background: var(--bg-2); border-radius: 0 var(--radius) var(--radius) 0; font-size: 15px; line-height: 1.6; }
+  .study-link { position: relative; display: grid; gap: 6px; margin-top: 64px; padding: 24px 64px 24px 24px; border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); background: radial-gradient(90% 120% at 100% 0%, var(--glow), var(--bg-2) 60%); transition: border-color .2s; }
+  .study-link:hover { border-color: var(--accent); }
+  .study-link .mono { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .study-link b { font-family: var(--font-display); font-weight: 400; font-size: clamp(22px, 2.6vw, 30px); }
+  .study-link .sv { color: var(--muted); font-size: 14px; }
+  .study-link em { font-style: normal; color: var(--accent); font-weight: 600; }
+  .study-link i { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 24px; color: var(--accent); }
+  @media (max-width: 900px) {
+    .arch-head, .dev, .dg { grid-template-columns: 1fr; }
+    .layer { grid-template-columns: 56px 1fr; }
+    .ltech { grid-column: 2; justify-content: flex-start; max-width: none; }
+    .dev dl div { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>

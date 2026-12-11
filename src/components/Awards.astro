@@ -1,0 +1,82 @@
+---
+import { t, ui, awardPath, type Lang } from '../i18n';
+import { awards } from '../data/achievements';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const [top, ...rest] = awards;
+---
+<section id="logros" class="block">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="eyebrow"><span class="idx">02</span> {t(ui.awards.eyebrow, lang)}</span>
+        <h2 class="section-title" set:html={t(ui.awards.title, lang)} />
+      </div>
+    </div>
+
+    <div class="layout">
+      <article class="hero-award reveal">
+        <div class="trophy" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none"><path d="M20 8h24v14a12 12 0 0 1-24 0V8Z" stroke="currentColor" stroke-width="2.4"/><path d="M20 14h-8v4a8 8 0 0 0 8 8M44 14h8v4a8 8 0 0 1-8 8M32 34v10M22 54h20M26 44h12l2 10H24l2-10Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>
+          <span>1</span>
+        </div>
+        <span class={`badge ${top.tone}`}>{t(top.kind, lang)} · {t(top.date, lang)}</span>
+        <h3>{t(top.title, lang)}</h3>
+        <p class="ev">{t(top.event, lang)}</p>
+        {top.detail && <p class="det">{t(top.detail, lang)}</p>}
+        <a class="btn" href={awardPath(lang, top.slug)}>{t(ui.work.details, lang)} →</a>
+      </article>
+
+      <ul class="list">
+        {rest.map((a) => (
+          <li class="item reveal">
+            <span class={`dot ${a.tone}`} aria-hidden="true"></span>
+            <div class="txt">
+              <div class="top"><span class="kind">{t(a.kind, lang)}</span><span class="date mono">{t(a.date, lang)}</span></div>
+              <h4><a class="stretch" href={awardPath(lang, a.slug)}>{t(a.title, lang)}</a> <span class="arr" aria-hidden="true">→</span></h4>
+              <p>{t(a.event, lang)}</p>
+              {a.detail && <p class="det">{t(a.detail, lang)}</p>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .layout { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; align-items: start; }
+  .hero-award {
+    position: sticky; top: 96px;
+    padding: 34px; border-radius: calc(var(--radius) + 6px);
+    border: 1px solid color-mix(in oklab, var(--gold) 35%, var(--line));
+    background:
+      radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, var(--gold) 16%, transparent), transparent 60%),
+      var(--bg-2);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  }
+  .trophy { position: relative; width: 84px; height: 84px; color: var(--gold); margin-bottom: 6px; }
+  .trophy svg { width: 100%; height: 100%; }
+  .trophy span { position: absolute; top: 18px; left: 0; right: 0; text-align: center; font: 400 26px var(--font-display); }
+  .hero-award h3 { font-family: var(--font-display); font-weight: 400; font-size: clamp(32px, 3.4vw, 44px); line-height: 1.02; margin: 0; }
+  .ev { margin: 0; color: var(--text); opacity: .85; }
+  .det { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .hero-award .btn { margin-top: 8px; }
+
+  .list { list-style: none; margin: 0; padding: 0; }
+  .item { position: relative; transition: background .2s; display: grid; grid-template-columns: 18px 1fr; gap: 14px; padding: 20px 0; border-bottom: 1px solid var(--line-soft); }
+  .item:first-child { padding-top: 4px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 8px; }
+  .dot.gold { background: var(--gold); } .dot.lime { background: var(--accent); } .dot.sky { background: var(--sky); } .dot.rose { background: var(--rose); }
+  .top { display: flex; justify-content: space-between; gap: 10px; }
+  .kind { font: 500 11.5px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .date { font-size: 12px; color: var(--faint); }
+  h4 { margin: 4px 0 2px; font-size: 18px; font-weight: 600; letter-spacing: -.005em; }
+  .stretch::after { content: ''; position: absolute; inset: 0; }
+  .arr { color: var(--faint); transition: transform .3s var(--ease), color .2s; display: inline-block; }
+  .item:hover h4 a, .item:hover .arr { color: var(--accent); }
+  .item:hover .arr { transform: translateX(4px); }
+  .item p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .item .det { margin-top: 4px; color: var(--faint); }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .hero-award { position: static; } }
+</style>

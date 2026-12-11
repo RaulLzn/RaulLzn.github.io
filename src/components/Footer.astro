@@ -1,0 +1,24 @@
+---
+import { t, ui, type Lang } from '../i18n';
+import { profile } from '../data/profile';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const year = new Date().getFullYear();
+---
+<footer>
+  <div class="wrap foot">
+    <span>© {year} {profile.fullName}</span>
+    <span class="mono">{t(ui.footer.built, lang)}</span>
+    <span class="links">
+      <a href={profile.github} target="_blank" rel="noopener">GitHub</a>
+      <a href={profile.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+    </span>
+  </div>
+</footer>
+<style>
+  footer { border-top: 1px solid var(--line-soft); margin-top: 80px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 16px 28px; justify-content: space-between; padding: 28px 0 40px; color: var(--faint); font-size: 13px; }
+  .mono { font-family: var(--font-mono); font-size: 12px; }
+  .links { display: flex; gap: 18px; }
+  .links a:hover { color: var(--text); }
+</style>

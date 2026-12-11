@@ -1,0 +1,67 @@
+---
+import { t, ui, type Lang } from '../i18n';
+import { profile } from '../data/profile';
+import { skills } from '../data/achievements';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<section class="block">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="eyebrow"><span class="idx">07</span> {t(ui.stack.eyebrow, lang)}</span>
+        <h2 class="section-title" set:html={t(ui.stack.title, lang)} />
+      </div>
+    </div>
+    <div class="skills">
+      {skills.map((g) => (
+        <div class="grp reveal">
+          <h3 class="mono">{t(g.group, lang)}</h3>
+          <ul>{g.items.map((s) => <li>{s}</li>)}</ul>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<section id="contacto" class="block contact">
+  <div class="wrap reveal">
+    <span class="eyebrow"><span class="idx">08</span> {t(ui.contact.eyebrow, lang)}</span>
+    <h2 class="display big" set:html={t(ui.contact.title, lang)} />
+    <p class="lede">{t(ui.contact.lede, lang)}</p>
+    <div class="mail">
+      <a class="addr" href={`mailto:${profile.email}`}>{profile.email}</a>
+      <button class="btn" type="button" data-copy={profile.email} data-done={t(ui.contact.copied, lang)}>{t(ui.contact.copy, lang)}</button>
+    </div>
+    <div class="socials">
+      <a class="btn" href={profile.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
+      <a class="btn" href={profile.github} target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    const label = b.textContent;
+    try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = b.dataset.done!; } catch { /* sin portapapeles */ }
+    setTimeout(() => (b.textContent = label), 1800);
+  }));
+</script>
+
+<style>
+  .skills { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+  .grp h3 { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 400; margin: 0 0 12px; }
+  .grp ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+  .grp li { font-size: 15px; color: var(--text); opacity: .86; }
+  @media (max-width: 900px) { .skills { grid-template-columns: 1fr 1fr; } }
+
+  .contact { text-align: center; padding-bottom: 40px; }
+  .contact .eyebrow { justify-content: center; }
+  .big { font-size: clamp(56px, 9vw, 132px); margin: 18px 0 18px; }
+  .big :global(em) { font-style: italic; color: var(--accent); }
+  .contact .lede { margin: 0 auto; }
+  .mail { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; margin: 36px 0 18px; }
+  .addr { font: 400 clamp(18px, 2.4vw, 26px) var(--font-mono); border-bottom: 1px solid var(--line); padding-bottom: 4px; transition: color .2s, border-color .2s; }
+  .addr:hover { color: var(--accent); border-color: var(--accent); }
+  .socials { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+</style>

@@ -1,0 +1,95 @@
+---
+// Gráfica de líneas en SVG puro (sin librerías): ejes, rejilla, línea ideal o de referencia,
+// series con puntos y tooltips nativos. Se anima al entrar en pantalla (.reveal.in).
+import { t, type Lang, type L } from '../i18n';
+import type { ChartData, Series } from '../data/chart';
+interface Props { chart: ChartData; lang: Lang; compact?: boolean }
+const { chart, lang, compact = false } = Astro.props;
+const W = 640, H = compact ? 260 : 360;
+const pad = compact ? { l: 34, r: 16, t: 14, b: 26 } : { l: 52, r: 118, t: 20, b: 46 };
+const xs = chart.series.flatMap((s) => s.points.map((p) => p[0]));
+const ys = chart.series.flatMap((s) => s.points.map((p) => p[1]));
+const xMin = Math.min(...xs), xMax = Math.max(...xs);
+const yMin = chart.yMin ?? 0;
+const yMax = chart.yMax ?? Math.max(...ys, chart.ideal ? xMax : 0) * 1.08;
+const X = (v: number) => pad.l + ((v - xMin) / (xMax - xMin || 1)) * (W - pad.l - pad.r);
+const Y = (v: number) => H - pad.b - ((v - yMin) / (yMax - yMin || 1)) * (H - pad.t - pad.b);
+const step = (() => { const r = (yMax - yMin) / 5; const p = 10 ** Math.floor(Math.log10(r)); return [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= r) ?? r; })();
+const yTicks: number[] = [];
+for (let v = Math.ceil(yMin / step) * step; v <= yMax + 1e-9; v += step) yTicks.push(+v.toFixed(6));
+const xTicks = [...new Set(xs)].sort((a, b) => a - b);
+const dec = chart.decimals ?? 2;
+const unitFix = (u?: string) => (lang === 'en' ? (u ?? '').replace(/^ %$/, '%') : u ?? '');
+const fmt = (v: number) => v.toLocaleString(lang === 'es' ? 'es-CO' : 'en-US', { maximumFractionDigits: dec });
+const name = (n: L | string) => (typeof n === 'string' ? n : t(n, lang));
+const color: Record<Series['tone'], string> = { accent: 'var(--accent)', gold: 'var(--gold)', sky: 'var(--sky)', rose: 'var(--rose)', muted: 'var(--chart-muted)' };
+// Etiquetas al final de cada serie sin encimarse
+const ends = chart.series.map((s, i) => ({ i, y: Y(s.points[s.points.length - 1][1]) })).sort((a, b) => a.y - b.y);
+for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 15) ends[k].y = ends[k - 1].y + 15;
+const endY = Object.fromEntries(ends.map((e) => [e.i, e.y]));
+---
+<figure class:list={['chart', { compact }]}>
+  {!compact && <figcaption class="ct">{t(chart.title, lang)}</figcaption>}
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t(chart.title, lang)}>
+    {yTicks.map((v) => (
+      <g class="grid">
+        <line x1={pad.l} x2={W - pad.r} y1={Y(v)} y2={Y(v)} />
+        <text x={pad.l - 8} y={Y(v) + 4} text-anchor="end">{fmt(v)}{unitFix(chart.unit)}</text>
+      </g>
+    ))}
+    {xTicks.map((v) => <text class="xt" x={X(v)} y={H - pad.b + 18} text-anchor="middle">{fmt(v)}</text>)}
+    {!compact && <text class="ax" x={(pad.l + W - pad.r) / 2} y={H - 6} text-anchor="middle">{t(chart.x, lang)}</text>}
+    {!compact && <text class="ax" transform={`translate(14 ${(pad.t + H - pad.b) / 2}) rotate(-90)`} text-anchor="middle">{t(chart.y, lang)}</text>}
+    {chart.ideal && (
+      <g class="ideal">
+        <line x1={X(xMin)} y1={Y(xMin)} x2={X(xMax)} y2={Y(Math.min(xMax, yMax))} />
+        {!compact && <text x={X(xMax) + 6} y={Y(Math.min(xMax, yMax)) + 4}>{lang === 'es' ? 'ideal' : 'ideal'}</text>}
+      </g>
+    )}
+    {chart.baseline !== undefined && (
+      <g class="ideal">
+        <line x1={pad.l} x2={W - pad.r} y1={Y(chart.baseline)} y2={Y(chart.baseline)} />
+        {!compact && <text x={W - pad.r + 6} y={Y(chart.baseline) + 4}>{lang === 'es' ? '= 1 proceso' : '= 1 process'}</text>}
+      </g>
+    )}
+    {chart.series.map((s, i) => (
+      <g class="s" style={`--c:${color[s.tone]}; --d:${i * 0.18}s`}>
+        <polyline class:list={['ln', { dashed: s.dashed }]} pathLength="1" points={s.points.map((p) => `${X(p[0])},${Y(p[1])}`).join(' ')} />
+        {s.points.map((p) => (
+          <circle cx={X(p[0])} cy={Y(p[1])} r={compact ? 2.6 : 3.6}>
+            <title>{name(s.name)} · {fmt(p[0])} → {fmt(p[1])}{unitFix(chart.unit)}</title>
+          </circle>
+        ))}
+        {!compact && (
+          <text class="end" x={W - pad.r + 8} y={endY[i] + 4}>{name(s.name)}: {fmt(s.points[s.points.length - 1][1])}{unitFix(chart.unit)}</text>
+        )}
+      </g>
+    ))}
+  </svg>
+  {!compact && chart.note && <p class="note">{t(chart.note, lang)}</p>}
+</figure>
+
+<style>
+  .chart { margin: 0; padding: 18px 18px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); }
+  .chart.compact { padding: 0; border: 0; background: none; }
+  .ct { font-size: 14.5px; font-weight: 600; margin-bottom: 8px; }
+  svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .grid line { stroke: var(--line); stroke-width: 1; }
+  text { font: 11px var(--font-mono); fill: var(--faint); }
+  .xt { fill: var(--muted); }
+  .ax { fill: var(--muted); font-size: 11.5px; }
+  .ideal line { stroke: var(--chart-ideal); stroke-dasharray: 4 5; stroke-width: 1.3; }
+  .ideal text { fill: var(--faint); }
+  .ln { fill: none; stroke: var(--c); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .ln.dashed { stroke-dasharray: none; opacity: .7; }
+  .s circle { fill: var(--bg-2); stroke: var(--c); stroke-width: 2; transition: r .15s; }
+  .compact .s circle { fill: var(--c); stroke: none; }
+  .s circle:hover { r: 6; }
+  .end { fill: var(--c); font-weight: 600; font-size: 11.5px; }
+  .note { margin: 10px 0 0; font-size: 12.5px; color: var(--faint); }
+  :global(.reveal) .ln { stroke-dashoffset: 1; }
+  :global(.reveal.in) .ln { stroke-dashoffset: 0; transition: stroke-dashoffset 1.4s var(--ease) var(--d); }
+  :global(.reveal) .s circle, :global(.reveal) .end { opacity: 0; }
+  :global(.reveal.in) .s circle, :global(.reveal.in) .end { opacity: 1; transition: opacity .4s ease calc(var(--d) + .9s); }
+  @media (prefers-reduced-motion: reduce) { .ln { stroke-dashoffset: 0 !important; transition: none !important; } }
+</style>

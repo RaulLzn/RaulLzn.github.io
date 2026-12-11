@@ -1,0 +1,7 @@
+---
+import AwardPage from '../../components/AwardPage.astro';
+import { awards } from '../../data/achievements';
+export const getStaticPaths = () => awards.map((award) => ({ params: { slug: award.slug }, props: { award } }));
+const { award } = Astro.props;
+---
+<AwardPage lang="es" award={award} />

@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from './Hero.astro';
+import Work from './Work.astro';
+import Awards from './Awards.astro';
+import Community from './Community.astro';
+import Research from './Research.astro';
+import Career from './Career.astro';
+import Content from './Content.astro';
+import Contact from './Contact.astro';
+import { homePath, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const title = lang === 'es' ? 'Raúl Lozano — Desarrollador de software · IA, backend y full-stack' : 'Raúl Lozano — Software developer · AI, backend & full-stack';
+const description = lang === 'es'
+  ? 'Portafolio de Raúl Lozano: plataformas en producción, agentes de IA, primer lugar en el reto Voxel51, solución publicada en datos.gov.co e investigación en ciberseguridad.'
+  : 'Portfolio of Raúl Lozano: production platforms, AI agents, first place at the Voxel51 challenge, a solution published on datos.gov.co and cybersecurity research.';
+---
+<Base lang={lang} title={title} description={description} alt={homePath(lang === 'es' ? 'en' : 'es')} image="og.png">
+  <Hero lang={lang} />
+  <Work lang={lang} />
+  <Awards lang={lang} />
+  <Community lang={lang} />
+  <Research lang={lang} />
+  <Career lang={lang} />
+  <Content lang={lang} />
+  <Contact lang={lang} />
+</Base>

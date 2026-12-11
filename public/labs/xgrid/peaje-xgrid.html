@@ -1,0 +1,550 @@
+<meta charset="utf-8">
+<title>El peaje de Xgrid</title>
+<link rel="stylesheet" href="fuentes/fuentes.css">
+<script src="lib/gsap.min.js"></script>
+<style>
+:root{
+  --paper:#e9ecf0; --panel:#fbfcfd; --panel-2:#f1f4f7; --deck:#111823;
+  --ink:#151a21; --ink-2:#56606e; --ink-3:#8b95a3;
+  --rule:#ccd3dc; --rule-soft:#e0e5eb;
+  --calc:#0b7d93; --conn:#b8481f; --io:#d3803f; --detect:#c9985f; --barrier:#6f4bb0;
+  --shadow:0 1px 2px rgba(20,30,45,.06);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0f1520; --panel:#171f2b; --panel-2:#1d2734; --deck:#0b1119;
+  --ink:#e3e9f1; --ink-2:#95a2b4; --ink-3:#6b7889;
+  --rule:#2c3644; --rule-soft:#222b37;
+  --calc:#3fc0d8; --conn:#e8703f; --io:#efa05e; --detect:#d9b38a; --barrier:#a98be0;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+}}
+:root[data-theme="dark"]{
+  --paper:#0f1520; --panel:#171f2b; --panel-2:#1d2734; --deck:#0b1119;
+  --ink:#e3e9f1; --ink-2:#95a2b4; --ink-3:#6b7889;
+  --rule:#2c3644; --rule-soft:#222b37;
+  --calc:#3fc0d8; --conn:#e8703f; --io:#efa05e; --detect:#d9b38a; --barrier:#a98be0;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+body{background:var(--paper); color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif; font-size:15px; line-height:1.6;
+  margin:0; padding-inline:20px; padding-block:0;}
+.wrap{max-width:1000px; margin:0 auto}
+h1,h2{font-family:Chivo,"IBM Plex Sans",sans-serif; text-wrap:balance; margin:0}
+.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+.eyebrow{font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:11px; font-weight:500;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3)}
+.num{font-variant-numeric:tabular-nums}
+
+header{padding-block:56px 34px; border-bottom:1px solid var(--rule)}
+header h1{font-size:clamp(38px,7vw,64px); font-weight:900; line-height:.98; letter-spacing:-.025em; margin-top:14px}
+header .stand{max-width:64ch; color:var(--ink-2); font-size:17px; margin-top:18px}
+header .stand b{color:var(--ink); font-weight:600}
+
+.figs{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--rule); border-bottom:1px solid var(--rule)}
+.fig{background:var(--paper); padding:20px 18px 22px}
+.fig .v{font-family:Chivo,sans-serif; font-weight:900; font-size:clamp(25px,4.2vw,36px);
+  line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+.fig .k{font-size:12.5px; color:var(--ink-2); margin-top:9px; line-height:1.35}
+.fig.accent .v{color:var(--conn)}
+
+section{padding-block:52px; border-bottom:1px solid var(--rule)}
+section:last-of-type{border-bottom:0}
+section h2{font-size:clamp(23px,3.4vw,30px); font-weight:700; letter-spacing:-.015em; margin-top:10px}
+section p{max-width:65ch; color:var(--ink-2); margin:14px 0 0}
+section p b{color:var(--ink); font-weight:600}
+
+.stage{background:var(--panel); border:1px solid var(--rule); border-radius:3px; margin-top:26px;
+  box-shadow:var(--shadow); overflow:hidden}
+.stage-head{display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; justify-content:space-between;
+  padding:11px 16px; border-bottom:1px solid var(--rule-soft); background:var(--panel-2)}
+.viewport{overflow-x:auto} svg{display:block; max-width:100%; height:auto}
+.deck{background:var(--deck); position:relative}
+.deck canvas{display:block; width:100%; height:auto}
+
+button{font-family:"IBM Plex Mono",monospace; font-size:12px; font-weight:500; letter-spacing:.04em;
+  color:var(--ink); background:var(--panel); border:1px solid var(--rule); border-radius:2px;
+  padding:6px 13px; cursor:pointer}
+button:hover{background:var(--panel-2); border-color:var(--ink-3)}
+button[aria-pressed="true"]{background:var(--ink); color:var(--panel); border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--calc); outline-offset:2px}
+.ctl{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.seg{display:flex} .seg button{border-radius:0; margin-left:-1px}
+.seg button:first-child{border-radius:2px 0 0 2px; margin-left:0}
+.seg button:last-child{border-radius:0 2px 2px 0}
+input[type=range]{accent-color:var(--calc); width:150px}
+
+.readout{display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--rule-soft);
+  border-top:1px solid var(--rule-soft)}
+.readout div{background:var(--panel-2); padding:10px 14px}
+.readout .k{font-family:"IBM Plex Mono",monospace; font-size:10px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--ink-3)}
+.readout .v{font-family:"IBM Plex Mono",monospace; font-size:16px; font-weight:600;
+  font-variant-numeric:tabular-nums; margin-top:3px}
+
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; padding:11px 16px; border-top:1px solid var(--rule-soft);
+  font-family:"IBM Plex Mono",monospace; font-size:11.5px; color:var(--ink-2)}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:-1px}
+.legend i.sq{border-radius:1px}
+
+.tbl{width:100%; border-collapse:collapse; font-size:13.5px; margin-top:24px}
+.tbl th,.tbl td{text-align:right; padding:9px 12px; border-bottom:1px solid var(--rule-soft); font-variant-numeric:tabular-nums}
+.tbl th{font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--ink-3); font-weight:500; border-bottom:1px solid var(--rule)}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl .hi{color:var(--conn); font-weight:600}
+.scroller{overflow-x:auto}
+
+.note{font-size:13px; color:var(--ink-3); max-width:68ch; margin-top:18px}
+.note code{font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--ink-2)}
+.gap-flag{border-left:2px solid var(--conn); padding-left:14px; margin-top:20px; color:var(--ink-2);
+  font-size:13.5px; max-width:68ch}
+footer{padding-block:40px 64px; border-top:1px solid var(--rule); color:var(--ink-3); font-size:13px}
+footer h3{font-size:14px; font-weight:700; color:var(--ink-2); margin-bottom:10px}
+footer ul{margin:0; padding-left:18px} footer li{margin-bottom:7px; max-width:72ch}
+
+@media (max-width:760px){
+  .figs,.readout{grid-template-columns:repeat(2,1fr)}
+  header{padding-block:40px 28px} section{padding-block:40px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Apple Xgrid · 4 agentes Debian · k-means k=32 sobre 10⁶ puntos en 4D</div>
+  <h1>El peaje de Xgrid</h1>
+  <p class="stand">6 214 paquetes BEEP capturados con <span class="mono">tcpdump</span> durante una corrida completa de k-means: 15 iteraciones, 103 segundos, 180 tareas. Esta página los reproduce uno a uno. Lo que se ve es un grid que <b>pasa más tiempo hablando que calculando</b>, y una red que se queda muda justo cuando el trabajo de verdad ocurre.</p>
+</header>
+
+<div class="figs">
+  <div class="fig"><div class="v num">6 214</div><div class="k">paquetes reales<br>en 103 s de corrida</div></div>
+  <div class="fig"><div class="v num">1,97×</div><div class="k">speedup con 4 agentes<br>(BBP: 3,45×)</div></div>
+  <div class="fig accent"><div class="v num">3,7 s</div><div class="k">peaje por iteración,<br>constante con 1–4 agentes</div></div>
+  <div class="fig accent"><div class="v num">+83,4 %</div><div class="k">precio del middleware<br>frente a una máquina sola</div></div>
+</div>
+
+<!-- ===== ACTO 1: LA RED ===== -->
+<section>
+  <div class="eyebrow">Acto 1 — la captura, paquete a paquete</div>
+  <h2>La red durante los 103 segundos</h2>
+  <p>El controller está a la izquierda, los cuatro agentes a la derecha. Cada punto es <b>un paquete real</b>: sale cuando salió y llega cuando llegó, con su tamaño y su tipo. La tira de abajo es el tráfico por segundo sobre toda la captura — pulsa en cualquier punto para saltar ahí.</p>
+
+  <div class="stage">
+    <div class="stage-head">
+      <div class="ctl">
+        <button id="play" aria-pressed="false">▶ Reproducir</button>
+        <div class="seg" id="spd" role="group" aria-label="Velocidad">
+          <button data-sp="0.25" aria-pressed="false">¼×</button>
+          <button data-sp="1" aria-pressed="true">1×</button>
+          <button data-sp="4" aria-pressed="false">4×</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <span class="eyebrow">saltar a</span>
+        <div class="seg">
+          <button id="j-ini">arranque</button>
+          <button id="j-bar">una barrera</button>
+          <button id="j-mudo">el silencio</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="deck"><canvas id="net" aria-label="Paquetes BEEP entre el controller y los cuatro agentes"></canvas></div>
+
+    <div class="readout">
+      <div><div class="k">reloj</div><div class="v" id="r-t">16,0 s</div></div>
+      <div><div class="k">iteración</div><div class="v" id="r-it">1 / 15</div></div>
+      <div><div class="k">SSE</div><div class="v" id="r-sse">146 188 834</div></div>
+      <div><div class="k">tráfico</div><div class="v" id="r-bw">0 B/s</div></div>
+      <div><div class="k">paquetes</div><div class="v" id="r-pk">0</div></div>
+    </div>
+
+    <div class="deck" style="border-top:1px solid var(--rule-soft)">
+      <canvas id="strip" aria-label="Tráfico por segundo durante toda la captura"></canvas>
+    </div>
+
+    <div class="legend">
+      <span><i style="background:#efa05e"></i>taskSubmission</span>
+      <span><i style="background:#a98be0"></i>taskControl</span>
+      <span><i style="background:#d9b38a"></i>taskStatus</span>
+      <span><i style="background:#3fc0d8"></i>taskResults / taskFinalResults</span>
+      <span><i style="background:#7c8797"></i>agentStatus (latido)</span>
+      <span><i class="sq" style="background:#46536a"></i>acuses BEEP</span>
+    </div>
+  </div>
+
+  <p class="note">El tamaño del punto va con los bytes del paquete. Los agentes se iluminan mientras tienen tareas en curso: ese dato sale de <code>currentTaskCount</code> y <code>taskRefArray</code> dentro de cada <code>agentStatus</code>, no está inferido.</p>
+
+  <div class="gap-flag"><b>Lo que salta a la vista al reproducirlo:</b> el controller no despacha los 12 fragmentos de golpe. Manda <b>oleadas de cuatro</b>, una por agente libre, y espera a que alguno termine para mandar la siguiente. Con 12 fragmentos y 4 agentes son tres oleadas por iteración, y entre ellas la red se queda en silencio.</div>
+</section>
+
+<!-- ===== ACTO 2: LA MUDEZ ===== -->
+<section>
+  <div class="eyebrow">Acto 2 — el perfil del tráfico</div>
+  <h2>La red está muda cuando importa</h2>
+  <p>Cada iteración dibuja la misma figura: una ráfaga de despacho, un silencio mientras los agentes calculan, una ráfaga de recogida, y la barrera. <b>38 de los 104 segundos</b> de la corrida mueven menos de 1 kB. El enlace no es el cuello de botella — lo es el coste fijo de montar y desmontar la conversación.</p>
+
+  <div class="stage">
+    <div class="stage-head">
+      <div class="eyebrow">iteración al microscopio</div>
+      <div class="ctl">
+        <input type="range" id="izoom" min="1" max="15" step="1" value="3" aria-label="Iteración a examinar">
+        <strong class="mono num" id="izlabel">3</strong>
+      </div>
+    </div>
+    <div class="viewport"><svg id="micro" viewBox="0 0 1000 300" role="img" aria-label="Detalle de una iteración: mensajes por agente a lo largo del tiempo"></svg></div>
+    <div class="legend">
+      <span><i style="background:var(--io)"></i>taskSubmission</span>
+      <span><i style="background:var(--barrier)"></i>taskControl</span>
+      <span><i style="background:var(--detect)"></i>taskStatus</span>
+      <span><i style="background:var(--calc)"></i>taskResults</span>
+      <span><i class="sq" style="background:var(--calc);opacity:.22"></i>tarea en curso</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ACTO 3: EL BUCLE ===== -->
+<section>
+  <div class="eyebrow">Acto 3 — el bucle de Lloyd, quince veces</div>
+  <h2>Converge deprisa y sigue pagando</h2>
+  <p>El SSE cae un <b>30 % en la primera iteración</b> y a partir de la séptima se mueve menos de una milésima parte. Pero cada iteración cuesta lo mismo: el middleware no sabe que el algoritmo ya convergió. Las barras son las duraciones reales de <span class="mono">kmeans.log</span>.</p>
+
+  <div class="stage">
+    <div class="viewport"><svg id="loop" viewBox="0 0 1000 380" role="img" aria-label="SSE y duración de cada una de las quince iteraciones"></svg></div>
+  </div>
+
+  <div class="scroller"><table class="tbl">
+    <thead><tr><th>Agentes</th><th>Pared</th><th>Envío</th><th>Espera</th><th>Recogida</th><th>Makespan</th><th>Cálculo máx</th><th>Peaje</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table></div>
+  <p class="note">Medianas sobre 120 iteraciones (12 corridas × 10) de <code>peajes.csv</code>. El residuo <code>pared − envío − espera − recogida</code> vale 2,22 / 2,21 / 2,22 / 2,21 s con 1, 2, 3 y 4 agentes: constante hasta la centésima. Ese residuo es abrir y cerrar la conexión BEEP, y es el <b>60 % del peaje</b>.</p>
+</section>
+
+<!-- ===== ACTO 4: AMDAHL ===== -->
+<section>
+  <div class="eyebrow">Acto 4 — el techo</div>
+  <h2>Por qué esto no escala, y qué lo arreglaría</h2>
+  <p>Con un peaje fijo por iteración, la ley de Amdahl pone el techo en <b>3,0×</b> por muchos agentes que se añadan. La misma instalación corriendo BBP —tareas independientes, sin barreras— lo tiene en 20,5×. La diferencia no está en el hardware: está en la estructura del algoritmo.</p>
+
+  <div class="stage">
+    <div class="stage-head">
+      <div class="eyebrow">speedup frente a número de agentes</div>
+      <button id="fix" aria-pressed="false">Reutilizar la conexión BEEP</button>
+    </div>
+    <div class="viewport"><svg id="amdahl" viewBox="0 0 1000 420" role="img" aria-label="Curvas de speedup de k-means y BBP"></svg></div>
+    <div class="legend">
+      <span><i class="sq" style="background:var(--calc)"></i>k-means medido</span>
+      <span><i class="sq" style="background:var(--barrier)"></i>con la conexión reutilizada</span>
+      <span><i class="sq" style="background:#8b95a3"></i>BBP (misma instalación)</span>
+    </div>
+  </div>
+  <p id="fixnote" class="note"></p>
+  <div class="gap-flag"><b>No está implementado.</b> El backend abre y cierra una conexión BEEP en cada iteración. Reutilizar una sola para todo el bucle no toca ni el algoritmo ni el grid: es un cambio en el cliente. Se descubrió al medir, que es justamente para lo que sirve medir.</div>
+</section>
+
+<footer>
+  <h3>Procedencia</h3>
+  <ul>
+    <li><b>La traza</b> — <code>tcpdump -i virbr70 port 4111</code> sobre la red de libvirt, decodificada de BEEP/plist por <code>visor/decodificar.py</code>. Captura <code>20260921-180243</code>: 178 s de ventana, 9 329 tramas, de las que 6 214 llevan carga. 15 iteraciones × 12 fragmentos = 180 tareas, 45 por agente.</li>
+    <li><b>SSE y duraciones por iteración</b> — <code>kmeans.log</code> de esa misma corrida. El SSE de la iteración 10 (<span class="mono">96 792 728,12</span>) coincide con el publicado en las doce corridas del grid: es la misma configuración.</li>
+    <li><b>Desglose del peaje y escalado</b> — <code>peajes.csv</code> (120 iteraciones) y <code>corridas.csv</code> (15 corridas, 15 válidas), campaña <code>kmeans-20260921-1621</code>. La fracción serial se obtiene invirtiendo Amdahl en n=2, 3 y 4 y promediando.</li>
+    <li><b>Falta el tramo cliente–controller.</b> Va por loopback dentro del Mac y no se ve desde el host; en esta captura <code>cliente.pcap</code> salió vacío. Por eso el nodo de la izquierda es el <i>controller</i>, no el cliente: los 2,21 s de apertura y cierre de conexión ocurren en un tramo que esta traza no ve.</li>
+    <li><b>Reparto abrir/cerrar</b> — el residuo de 2,21 s está medido; partirlo entre apertura y cierre sería una suposición, así que no se dibuja.</li>
+  </ul>
+</footer>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), NS="http://www.w3.org/2000/svg";
+const el=(n,a={})=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e;};
+const fmt=(v,d=2)=>v.toFixed(d).replace(".",",");
+const miles=v=>Math.round(v).toLocaleString("es-ES");
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------------- datos de campaña (medianas publicadas) ---------------- */
+const MED={
+ 1:{pared:11.26,envio:0.21,espera:8.01,recogida:0.82,makespan:7.93,calc:0.46,peaje:3.74},
+ 2:{pared: 7.55,envio:0.21,espera:4.31,recogida:0.82,makespan:4.02,calc:0.47,peaje:3.59},
+ 3:{pared: 6.63,envio:0.21,espera:3.38,recogida:0.82,makespan:2.79,calc:0.48,peaje:3.91},
+ 4:{pared: 5.70,envio:0.21,espera:2.46,recogida:0.82,makespan:2.13,calc:0.50,peaje:3.59}};
+const CORRIDA={1:118.41,2:76.89,3:68.19,4:60.20}, CONN=2.21, ITERS=10, AHORRO=CONN*ITERS;
+
+$("#tbody").innerHTML=[1,2,3,4].map(n=>{const m=MED[n];
+  return "<tr><td>"+n+"</td><td>"+fmt(m.pared)+" s</td><td>"+fmt(m.envio)+" s</td><td>"+fmt(m.espera)+
+  " s</td><td>"+fmt(m.recogida)+" s</td><td>"+fmt(m.makespan)+" s</td><td>"+fmt(m.calc)+
+  " s</td><td class='hi'>"+fmt(m.peaje)+" s</td></tr>";}).join("");
+
+/* ---------------- Acto 4: Amdahl (no depende de la traza) ---------------- */
+const am=$("#amdahl"); let FIX=false;
+const speedups=f=>{const o={},d=f?AHORRO:0;for(let n=1;n<=4;n++)o[n]=(CORRIDA[1]-d)/(CORRIDA[n]-d);return o;};
+const serial=sp=>{let a=0;for(const n of[2,3,4])a+=(1/sp[n]-1/n)/(1-1/n);return a/3;};
+function drawAm(){
+  const AL=62,AR=200,AT=26,AB=52,W=1000,aw=W-AL-AR,ah=420-AT-AB,XM=12,YM=6;
+  const X=n=>AL+(n-1)/(XM-1)*aw, Y=s=>AT+ah-(s-1)/(YM-1)*ah;
+  am.textContent=""; const g=el("g"); am.appendChild(g);
+  const txt=(x,y,t,c,an="middle",fs=10.5,w)=>{const e=el("text",{x,y,"text-anchor":an,class:"mono",
+    "font-size":fs,fill:c||"var(--ink-3)"}); if(w)e.setAttribute("font-weight",w); e.textContent=t; g.appendChild(e);};
+  for(let s=1;s<=YM;s++){g.appendChild(el("line",{x1:AL,x2:AL+aw,y1:Y(s),y2:Y(s),stroke:"var(--rule-soft)"}));
+    txt(AL-10,Y(s)+4,s+"×",null,"end");}
+  for(let n=1;n<=XM;n++) txt(X(n),AT+ah+22,String(n));
+  txt(AL+aw/2,AT+ah+42,"agentes","var(--ink-2)"); txt(AL-10,AT-10,"speedup","var(--ink-2)","end");
+  const curve=(s,color,dash,label,lw)=>{
+    let d=""; for(let n=1;n<=XM;n+=.25){const v=1/(s+(1-s)/n); d+=(d?"L":"M")+X(n)+" "+Y(Math.min(v,YM));}
+    const p=el("path",{d,fill:"none",stroke:color,"stroke-width":lw||2,"stroke-linecap":"round"});
+    if(dash)p.setAttribute("stroke-dasharray",dash); g.appendChild(p);
+    const c=Math.min(1/s,YM);
+    g.appendChild(el("line",{x1:AL,x2:AL+aw,y1:Y(c),y2:Y(c),stroke:color,"stroke-width":1,"stroke-dasharray":"2 5",opacity:.5}));
+    txt(AL+aw+10,Y(c)+4,label,color,"start",11,600);
+    txt(AL+aw+10,Y(c)+19,"techo "+(1/s>=YM?"20,5×":fmt(1/s,1)+"×")+" · s="+fmt(s*100,1)+" %",color,"start",10);
+  };
+  curve(0.049,"#8b95a3","5 4","BBP");
+  const sp=speedups(FIX), s=serial(sp);
+  if(FIX){curve(serial(speedups(false)),"var(--calc)","3 4","k-means medido",1.5);
+          curve(s,"var(--barrier)",null,"conexión reutilizada");}
+  else    {curve(s,"var(--calc)",null,"k-means medido");}
+  const col=FIX?"var(--barrier)":"var(--calc)";
+  for(let n=1;n<=4;n++){
+    g.appendChild(el("circle",{cx:X(n),cy:Y(sp[n]),r:4.5,fill:"var(--panel)",stroke:col,"stroke-width":2}));
+    txt(X(n),Y(sp[n])-13,fmt(sp[n])+"×",col,"middle",10.5,600);}
+  $("#fixnote").innerHTML=FIX
+   ? "Quitando los <b>2,21 s</b> de apertura y cierre en cada una de las diez iteraciones se ahorran <b>"+fmt(AHORRO,1)+" s por corrida</b> —un "+fmt(AHORRO/CORRIDA[4]*100,0)+" % del total con 4 agentes—. El speedup sube de 1,97× a <b>"+fmt(sp[4])+"×</b>, la fracción serial cae del 33,6 % al <b>"+fmt(s*100,1)+" %</b> y el techo pasa de 3,0× a "+fmt(1/s,1)+"×. Proyección aritmética sobre los totales medidos, no una corrida nueva."
+   : "Los cuatro puntos son medidos (medianas de <span class='mono'>corridas.csv</span>). La curva es el ajuste de Amdahl <span class='mono'>S(n)=1/(s+(1−s)/n)</span>, invertido en n=2, 3 y 4 y promediado: <b>s = "+fmt(s*100,1)+" %</b>. Pulsa el botón para ver qué pasaría reutilizando una sola conexión BEEP en todo el bucle.";
+}
+$("#fix").addEventListener("click",()=>{FIX=!FIX; $("#fix").setAttribute("aria-pressed",String(FIX));
+  $("#fix").textContent=FIX?"Volver a lo medido":"Reutilizar la conexión BEEP"; drawAm();});
+drawAm();
+
+/* ---------------- la traza real ---------------- */
+/* paleta fija: el lienzo es oscuro en los dos temas, no puede tomar los tokens claros */
+const PK={0:"#7c8797",1:"#efa05e",2:"#a98be0",3:"#d9b38a",4:"#3fc0d8",5:"#6fe0f2",6:"#46536a"};
+const ACC="#3fc0d8", WARN="#e8703f";
+let TZ=null, T=16, playing=false, SP=1, last=0, RUN0=0, RUN1=0;
+let COLA=null, BMAX=1;      // cola[segundo][agente] y pico de bytes/s, precalculados
+const netC=$("#net"), stC=$("#strip"), nx=netC.getContext("2d"), sx=stC.getContext("2d");
+let NW=1000, NH=340, SW=1000, SH=92, dpr=1;
+
+function sizeCanvas(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  NW=netC.clientWidth||1000; NH=Math.round(Math.min(Math.max(NW*0.36,240),360));
+  netC.width=NW*dpr; netC.height=NH*dpr; netC.style.height=NH+"px"; nx.setTransform(dpr,0,0,dpr,0,0);
+  SW=stC.clientWidth||1000; SH=92;
+  stC.width=SW*dpr; stC.height=SH*dpr; stC.style.height=SH+"px"; sx.setTransform(dpr,0,0,dpr,0,0);
+  if(TZ){drawStrip(); drawNet();}
+}
+const nodePos=()=>{
+  const lx=NW*0.16, rx=NW*0.80, top=NH*0.16, gap=(NH*0.72)/3;
+  return {ctrl:[lx,NH/2], ag:[0,1,2,3].map(i=>[rx,top+gap*i])};
+};
+
+function drawNet(){
+  const P=nodePos(), FL=0.22;   // 220 ms de vuelo visual
+  nx.clearRect(0,0,NW,NH);
+  // aristas
+  nx.lineWidth=1;
+  P.ag.forEach(a=>{nx.strokeStyle="rgba(255,255,255,.07)"; nx.beginPath();
+    nx.moveTo(P.ctrl[0],P.ctrl[1]); nx.lineTo(a[0],a[1]); nx.stroke();});
+  // cola / estado por agente: precalculado por segundo
+  const cola=COLA[Math.max(0,Math.min(COLA.length-1,Math.floor(T)))];
+  // paquetes en vuelo
+  for(let k=lowerBound(TZ.ev,T);k<TZ.ev.length;k++){
+    const e=TZ.ev[k]; const tArr=e[0];
+    if(tArr-FL>T) break;
+    const pr=(T-(tArr-FL))/FL; if(pr<0||pr>1) continue;
+    const o=e[1]===0?P.ctrl:P.ag[e[1]-1], d=e[2]===0?P.ctrl:P.ag[e[2]-1];
+    const x=o[0]+(d[0]-o[0])*pr, y=o[1]+(d[1]-o[1])*pr;
+    const col=PK[e[3]];
+    const r=Math.max(1.6,Math.min(6,Math.log2(e[4]+2)*0.78));
+    nx.globalAlpha=e[3]===6?0.35:(e[3]===0?0.5:0.95);
+    nx.fillStyle=col; nx.beginPath(); nx.arc(x,y,r,0,6.283); nx.fill();
+    if(e[3]>=1&&e[3]<=5){ nx.globalAlpha=0.16; nx.beginPath(); nx.arc(x,y,r*2.6,0,6.283); nx.fill(); }
+  }
+  nx.globalAlpha=1;
+  // nodos
+  const label=(x,y,t,sub,c)=>{
+    nx.font='600 12px "IBM Plex Mono",monospace'; nx.fillStyle=c; nx.textAlign="center";
+    nx.fillText(t,x,y); if(sub){nx.font='400 10px "IBM Plex Mono",monospace';
+      nx.fillStyle="rgba(255,255,255,.42)"; nx.fillText(sub,x,y+13);}};
+  nx.fillStyle="#1d2734"; nx.strokeStyle="rgba(255,255,255,.28)"; nx.lineWidth=1.5;
+  nx.beginPath(); nx.arc(P.ctrl[0],P.ctrl[1],26,0,6.283); nx.fill(); nx.stroke();
+  label(P.ctrl[0],P.ctrl[1]+4,"ctrl","","rgba(255,255,255,.9)");
+  label(P.ctrl[0],P.ctrl[1]+46,"controller",".68.100","rgba(255,255,255,.75)");
+  P.ag.forEach((a,i)=>{
+    const act=cola[i]>0;
+    nx.fillStyle=act?"rgba(63,192,216,.20)":"#1d2734";
+    nx.strokeStyle=act?ACC:"rgba(255,255,255,.22)"; nx.lineWidth=act?2:1.2;
+    nx.beginPath(); nx.arc(a[0],a[1],18,0,6.283); nx.fill(); nx.stroke();
+    nx.font='600 11px "IBM Plex Mono",monospace'; nx.textAlign="center";
+    nx.fillStyle=act?ACC:"rgba(255,255,255,.55)";
+    nx.fillText(String(i+1).padStart(2,"0"),a[0],a[1]+4);
+    nx.font='400 10px "IBM Plex Mono",monospace'; nx.textAlign="left";
+    nx.fillStyle="rgba(255,255,255,.5)";
+    nx.fillText("debian-node-0"+(i+1)+(act?"  ● calculando":"  ○ libre"),a[0]+26,a[1]+4);
+  });
+}
+function lowerBound(arr,t){let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;
+  if(arr[m][0]<t)lo=m+1;else hi=m;}return lo;}
+
+function drawStrip(){
+  sx.clearRect(0,0,SW,SH);
+  const s=TZ.bytes_s, n=s.length, mx=BMAX, pad=16, w=(SW-pad*2)/n;
+  // bandas de iteración
+  TZ.iters.forEach((it,i)=>{
+    sx.fillStyle=i%2?"rgba(255,255,255,.035)":"rgba(255,255,255,.015)";
+    sx.fillRect(pad+it.t0/TZ.dur*(SW-pad*2),0,(it.t1-it.t0)/TZ.dur*(SW-pad*2),SH);});
+  s.forEach((v,i)=>{
+    const h=v/mx*(SH-26);
+    sx.fillStyle=v<1000?"rgba(255,255,255,.14)":ACC;
+    sx.globalAlpha=v<1000?1:.82;
+    sx.fillRect(pad+i*w,SH-8-h,Math.max(w-0.6,0.8),h);});
+  sx.globalAlpha=1;
+  // playhead
+  const px=pad+T/TZ.dur*(SW-pad*2);
+  sx.strokeStyle=WARN; sx.lineWidth=1.5;
+  sx.beginPath(); sx.moveTo(px,0); sx.lineTo(px,SH-8); sx.stroke();
+  sx.fillStyle="rgba(255,255,255,.4)"; sx.font='400 9px "IBM Plex Mono",monospace';
+  sx.textAlign="left"; sx.fillText("0 s",pad,SH-1);
+  sx.textAlign="right"; sx.fillText(Math.round(TZ.dur)+" s",SW-pad,SH-1);
+  sx.textAlign="center"; sx.fillStyle=WARN; sx.fillText(fmt(T,1)+" s",px,SH-1);
+}
+
+function readout(){
+  const it=TZ.iters.find(i=>T>=i.t0&&T<i.t1);
+  $("#r-t").textContent=fmt(T,1)+" s";
+  $("#r-it").textContent=it?it.n+" / 15":"—";
+  $("#r-sse").textContent=it?miles(it.sse):"—";
+  const b=TZ.bytes_s[Math.floor(T)]||0;
+  $("#r-bw").textContent=b>1024?fmt(b/1024,1)+" kB/s":miles(b)+" B/s";
+  $("#r-pk").textContent=miles(lowerBound(TZ.ev,T));
+}
+function frame(ts){
+  if(!last)last=ts;
+  const dt=Math.min((ts-last)/1000,0.1); last=ts;
+  if(playing){ T+=dt*SP; if(T>TZ.dur){T=0;} }
+  drawNet(); drawStrip(); readout();
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- Acto 2: una iteración al microscopio ---------------- */
+function drawMicro(n){
+  const it=TZ.iters[n-1], mc=$("#micro");
+  const L=120,R=40,W=1000,TOP=44,step=44, w=W-L-R;
+  const t0=it.t0-0.3, t1=it.t1+0.3, X=t=>L+(t-t0)/(t1-t0)*w;
+  mc.textContent=""; const g=el("g"); mc.appendChild(g);
+  const txt=(x,y,t,c,an="start",fs=10.5,wt)=>{const e=el("text",{x,y,"text-anchor":an,class:"mono",
+    "font-size":fs,fill:c||"var(--ink-3)"}); if(wt)e.setAttribute("font-weight",wt); e.textContent=t; g.appendChild(e);};
+  // eje
+  for(let s=Math.ceil(t0);s<=t1;s++){
+    g.appendChild(el("line",{x1:X(s),x2:X(s),y1:TOP-16,y2:TOP+4*step-8,stroke:"var(--rule-soft)"}));
+    txt(X(s),TOP-22,fmt(s,0)+" s",null,"middle",10);}
+  txt(L,20,"iteración "+it.n+" · "+fmt(it.dur,3)+" s · SSE "+miles(it.sse)+" · desplazamiento "+fmt(it.desp,3),
+      "var(--ink-2)","start",11.5,600);
+  const ev=TZ.ev.filter(e=>e[0]>=t0&&e[0]<=t1);
+  for(let a=0;a<4;a++){
+    const y=TOP+a*step;
+    txt(L-12,y+4,"node-0"+(a+1),"var(--ink-2)","end",10.5);
+    g.appendChild(el("line",{x1:L,x2:L+w,y1:y,y2:y,stroke:"var(--rule-soft)"}));
+    // tramos en curso: entre taskControl(start) y taskStatus/taskResults
+    const mios=ev.filter(e=>e[1]===a+1||e[2]===a+1);
+    let abierto=null;
+    mios.forEach(e=>{
+      if(e[3]===1&&e[1]===0&&e[2]===a+1&&abierto===null) abierto=e[0];   // se le asigna la tarea
+      else if(e[3]===4&&e[1]===a+1&&e[2]===0&&abierto!==null){           // devuelve el parcial
+        g.appendChild(el("rect",{x:X(abierto),y:y-9,width:Math.max(X(e[0])-X(abierto),1),height:18,
+          fill:"var(--calc)",opacity:.20,rx:2})); abierto=null; }
+    });
+    mios.forEach(e=>{
+      if(e[3]<1||e[3]>5) return;
+      const col=PK[e[3]];
+      const up=e[1]===a+1;   // del agente hacia el controller
+      g.appendChild(el("circle",{cx:X(e[0]),cy:y+(up?7:-7),r:2.6,fill:col}));
+    });
+  }
+  txt(L,TOP+4*step+18,"arriba del carril: del controller al agente   ·   abajo: del agente al controller",
+      "var(--ink-3)","start",10);
+  mc.setAttribute("viewBox","0 0 1000 "+(TOP+4*step+34));
+  $("#izlabel").textContent=n;
+}
+$("#izoom").addEventListener("input",e=>drawMicro(+e.target.value));
+
+/* ---------------- Acto 3: SSE + duraciones ---------------- */
+function drawLoop(){
+  const sv=$("#loop"), L=64,R=58,TOP=30,W=1000,H=380,BOT=64, w=W-L-R, h=H-TOP-BOT;
+  sv.textContent=""; const g=el("g"); sv.appendChild(g);
+  const its=TZ.iters, n=its.length;
+  const sseMin=96.5e6, sseMax=150e6;
+  const X=i=>L+(i+0.5)/n*w, Y=v=>TOP+h-(v-sseMin)/(sseMax-sseMin)*h;
+  const txt=(x,y,t,c,an="middle",fs=10.5,wt)=>{const e=el("text",{x,y,"text-anchor":an,class:"mono",
+    "font-size":fs,fill:c||"var(--ink-3)"}); if(wt)e.setAttribute("font-weight",wt); e.textContent=t; g.appendChild(e);};
+  for(let v=100e6;v<=150e6;v+=10e6){
+    g.appendChild(el("line",{x1:L,x2:L+w,y1:Y(v),y2:Y(v),stroke:"var(--rule-soft)"}));
+    txt(L-10,Y(v)+4,(v/1e6)+"M",null,"end",10);}
+  txt(L-10,TOP-12,"SSE","var(--ink-2)","end",10.5,600);
+  // duraciones como barras al pie
+  const bh=42, by=TOP+h+16, dmax=8.2;
+  its.forEach((it,i)=>{
+    const bw=w/n*0.56, x=X(i)-bw/2, ht=it.dur/dmax*bh;
+    g.appendChild(el("rect",{x,y:by+bh-ht,width:bw,height:ht,fill:"var(--conn)",opacity:.75,rx:1}));
+    txt(X(i),by+bh+14,String(it.n),null,"middle",9.5);});
+  txt(L-10,by+bh-6,"s/iter","var(--ink-2)","end",10.5,600);
+  txt(L+w/2,by+bh+32,"iteración","var(--ink-2)","middle",10.5);
+  // curva SSE
+  let d=""; its.forEach((it,i)=>{d+=(d?"L":"M")+X(i)+" "+Y(Math.max(it.sse,sseMin));});
+  g.appendChild(el("path",{d,fill:"none",stroke:"var(--calc)","stroke-width":2.2,"stroke-linejoin":"round"}));
+  its.forEach((it,i)=>{
+    g.appendChild(el("circle",{cx:X(i),cy:Y(Math.max(it.sse,sseMin)),r:3.4,
+      fill:"var(--panel)",stroke:"var(--calc)","stroke-width":1.8}));});
+  txt(X(0)+10,Y(its[0].sse)+4,miles(its[0].sse),"var(--calc)","start",10.5,600);
+  txt(X(n-1),Y(sseMin)-14,miles(its[n-1].sse),"var(--calc)","middle",10.5,600);
+  // anotación de convergencia
+  const x7=X(6);
+  g.appendChild(el("line",{x1:x7,x2:x7,y1:TOP,y2:TOP+h,stroke:"var(--barrier)",
+    "stroke-width":1,"stroke-dasharray":"3 4"}));
+  txt(x7+8,TOP+16,"desde aquí el SSE se mueve <0,1 %","var(--barrier)","start",10.5);
+  txt(x7+8,TOP+30,"y cada iteración sigue costando 6,6 s","var(--barrier)","start",10.5);
+}
+
+/* ---------------- arranque ---------------- */
+fetch("traza-kmeans.json").then(r=>r.json()).then(z=>{
+  TZ=z; RUN0=z.iters[0].t0; RUN1=z.iters[z.iters.length-1].t1; T=RUN0;
+  BMAX=Math.max.apply(null,z.bytes_s)||1;
+  // cola por segundo y por agente, a partir de currentTaskCount/taskRefArray de cada agentStatus
+  const S=Math.ceil(z.dur)+1; COLA=[]; const vivo=[0,0,0,0]; let k=0;
+  for(let s=0;s<S;s++){
+    while(k<z.ev.length&&z.ev[k][0]<s+1){const e=z.ev[k];
+      if(e[3]===0&&e[5]>=0&&e[1]>0) vivo[e[1]-1]=e[5]; k++;}
+    COLA.push(vivo.slice());
+  }
+  sizeCanvas(); drawMicro(3); drawLoop(); readout();
+  requestAnimationFrame(frame);
+}).catch(()=>{
+  $("#net").closest(".stage").insertAdjacentHTML("afterbegin",
+    '<div style="padding:16px;font-size:13px;color:var(--conn)">No se pudo cargar <span class="mono">traza-kmeans.json</span>.</div>');
+});
+
+$("#play").addEventListener("click",()=>{
+  playing=!playing; last=0;
+  $("#play").textContent=playing?"❙❙ Pausa":"▶ Reproducir";
+  $("#play").setAttribute("aria-pressed",String(playing));});
+$("#spd").addEventListener("click",e=>{const b=e.target.closest("[data-sp]"); if(!b)return;
+  SP=+b.dataset.sp; $("#spd").querySelectorAll("button").forEach(o=>o.setAttribute("aria-pressed",String(o===b)));});
+const seek=t=>{
+  const d=Math.max(0,Math.min(t,TZ.dur));
+  if(window.gsap&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
+    gsap.to({v:T},{v:d,duration:.55,ease:"power2.inOut",
+      onUpdate(){T=this.targets()[0].v; drawNet(); drawStrip(); readout();}});
+  } else { T=d; drawNet(); drawStrip(); readout(); }
+};
+$("#j-ini").addEventListener("click",()=>seek(RUN0-0.4));
+$("#j-bar").addEventListener("click",()=>seek(TZ.iters[2].t1-1.2));
+$("#j-mudo").addEventListener("click",()=>{
+  const s=TZ.bytes_s; let best=RUN0;
+  for(let i=Math.ceil(RUN0);i<RUN1-1;i++) if(s[i]<(s[Math.floor(best)]??1e9)) best=i;
+  seek(best+0.5);});
+stC.addEventListener("click",e=>{
+  const r=stC.getBoundingClientRect(), pad=16;
+  seek((e.clientX-r.left-pad)/(r.width-pad*2)*TZ.dur);});
+stC.style.cursor="pointer";
+addEventListener("resize",()=>{sizeCanvas();});
+</script>

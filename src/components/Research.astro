@@ -1,0 +1,142 @@
+---
+import { t, num, ui, url, projectPath, labPath, type Lang } from '../i18n';
+import { labs } from '../data/labs';
+import Chart from './Chart.astro';
+import { research } from '../data/achievements';
+import { posters } from '../data/community';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const u = (p: string) => url(`/${p}`);
+---
+<section id="investigacion" class="block">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="eyebrow"><span class="idx">04</span> {t(ui.research.eyebrow, lang)}</span>
+        <h2 class="section-title" set:html={t(ui.research.title, lang)} />
+        <p class="lede">{t(research.lead, lang)}</p>
+      </div>
+    </div>
+
+    <!-- Línea de investigación: del semillero al encuentro nacional -->
+    <div class="track reveal" aria-hidden="true">
+      {posters.map((p) => <span><b>{t(p.date, lang)}</b>{typeof p.event === 'string' ? p.event.split(' · ')[0] : t(p.event, lang).split(' · ')[0]}</span>)}
+    </div>
+
+    <div class="posters">
+      {posters.map((p, i) => (
+        <article class="poster reveal">
+          <a class="sheet" href={u(p.poster)} data-lightbox data-caption={t(p.title, lang)} aria-label={lang === 'es' ? 'Ver póster completo' : 'View full poster'}>
+            <img src={u(p.poster)} alt={t(p.title, lang)} loading="lazy" decoding="async" />
+            <span class="zoom mono">{lang === 'es' ? 'Ver póster ↗' : 'View poster ↗'}</span>
+          </a>
+          <div class="txt">
+            <div class="row">
+              <span class="badge sky">{t(p.role, lang)}</span>
+              <span class="n mono">{String(i + 1).padStart(2, '0')} · {t(p.date, lang)}</span>
+            </div>
+            <h3>{t(p.title, lang)}</h3>
+            <p class="ev">{t(p.event, lang)} · <span>{t(p.place, lang)}</span></p>
+            {p.result && <p class="res">◆ {t(p.result, lang)}</p>}
+            <p class="sum">{t(p.summary, lang)}</p>
+            {p.photo && (
+              <a class="photo" href={u(p.photo)} data-lightbox data-caption={p.photoAlt ? t(p.photoAlt, lang) : ''}>
+                <img src={u(p.photo)} alt={p.photoAlt ? t(p.photoAlt, lang) : ''} loading="lazy" decoding="async" />
+                <span>{p.photoAlt && t(p.photoAlt, lang)}</span>
+              </a>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+
+
+    <div class="ds-head reveal">
+      <h3 class="sub mono">{lang === 'es' ? 'Sistemas distribuidos · lo que medí' : 'Distributed systems · what I measured'}</h3>
+      <p>{lang === 'es' ? 'Tres estudios con montaje propio, cientos de corridas y una conclusión que se puede discutir. Cada uno abre su informe completo.' : 'Three studies with hands-on setups, hundreds of runs and a conclusion worth arguing about. Each one opens its full report.'}</p>
+    </div>
+    <div class="ds">
+      {labs.map((l) => (
+        <a class="study reveal" href={labPath(lang, l.slug)} style={`--tone: var(--${l.tone})`}>
+          <span class="k mono">{t(l.kicker, lang)}</span>
+          <b class="st">{t(l.title, lang)}</b>
+          <div class="big"><em>{num(l.hero[0].v, lang)}</em><span>{t(l.hero[0].l, lang)}</span></div>
+          <div class="mini"><Chart chart={l.teaser} lang={lang} compact /></div>
+          <span class="go mono">{lang === 'es' ? 'Leer el estudio' : 'Read the study'} →</span>
+        </a>
+      ))}
+    </div>
+
+    <h3 class="sub mono">{lang === 'es' ? 'Otros trabajos' : 'Other work'}</h3>
+    <div class="others">
+      <a class="other reveal" href={u('media/plantillas/pipeline.webp')} data-lightbox data-caption={lang === 'es' ? 'Pipeline de clasificación de impresiones plantares' : 'Plantar footprint classification pipeline'}>
+        <b>{lang === 'es' ? 'Clasificación de impresiones plantares' : 'Plantar footprint classification'}</b>
+        <span>{lang === 'es' ? 'Paper en preparación: pipeline de visión sobre datos anonimizados, con revisión trazable por un especialista.' : 'Paper in progress: a vision pipeline on anonymised data, with traceable specialist review.'}</span>
+        <i aria-hidden="true">↗</i>
+      </a>
+      <a class="other reveal" href={projectPath(lang, 'epistemic-calibration')}>
+        <b>Epistemic Calibration Protocol</b>
+        <span>{lang === 'es' ? 'Protocolo abierto contra la adulación en asistentes de IA. La evaluación aún no muestra mejora: lo documento como hallazgo.' : 'Open anti-sycophancy protocol for AI assistants. The evaluation does not show improvement yet: documented as a finding.'}</span>
+        <i aria-hidden="true">→</i>
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .track { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 28px; border-top: 1px solid var(--line); }
+  .track span { position: relative; padding: 16px 12px 0 0; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  .track span::before { content: ''; position: absolute; top: -5px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--sky); }
+  .track span:last-child::before { background: var(--accent); }
+  .track b { font: 500 12px var(--font-mono); color: var(--text); }
+
+  .posters { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .poster { display: grid; grid-template-columns: 200px 1fr; gap: 20px; padding: 16px; border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); background: var(--bg-2); }
+  .sheet { position: relative; align-self: start; display: block; border-radius: 10px; overflow: hidden; background: #f4f3ef; aspect-ratio: 3 / 4; box-shadow: 0 20px 40px -24px rgba(0,0,0,.9); }
+  .sheet img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform .6s var(--ease); }
+  .sheet:hover img { transform: scale(1.05); }
+  .zoom { position: absolute; left: 8px; bottom: 8px; font-size: 10.5px; padding: 4px 8px; border-radius: 999px; background: var(--overlay); color: var(--text); opacity: 0; transition: opacity .25s; }
+  .sheet:hover .zoom, .sheet:focus-visible .zoom { opacity: 1; }
+  .txt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .n { font-size: 11.5px; color: var(--faint); }
+  .poster h3 { font-family: var(--font-display); font-weight: 400; font-size: 23px; line-height: 1.12; margin: 4px 0 0; }
+  .ev { margin: 0; font-size: 13.5px; color: var(--text); opacity: .82; }
+  .ev span { color: var(--muted); }
+  .res { margin: 0; font: 500 12.5px var(--font-mono); color: var(--accent); }
+  .sum { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.55; }
+  .photo { margin-top: auto; display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .photo img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
+  .photo span { font-size: 12.5px; color: var(--muted); }
+  .photo:hover span { color: var(--accent); }
+
+  .sub { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 400; margin: 64px 0 18px; }
+  .ds-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin: 72px 0 18px; }
+  .ds-head .sub { margin: 0; }
+  .ds-head p { margin: 0; max-width: 52ch; color: var(--muted); font-size: 14.5px; }
+  .ds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .study { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 22px 22px 18px; border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); background: radial-gradient(120% 70% at 100% 0%, color-mix(in oklab, var(--tone) 12%, transparent), var(--bg-2) 60%); transition: border-color .25s, transform .4s var(--ease); }
+  .study:hover { border-color: var(--tone); transform: translateY(-4px); }
+  .study .k { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--tone); }
+  .st { font-family: var(--font-display); font-weight: 400; font-size: 25px; line-height: 1.1; }
+  .big { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+  .big em { font-style: normal; font-family: var(--font-display); font-size: 46px; line-height: 1; color: var(--tone); }
+  .big span { font-size: 12.5px; color: var(--muted); max-width: 20ch; }
+  .mini { margin: 4px -4px 0; }
+  .go { margin-top: auto; font-size: 12px; color: var(--muted); transition: color .2s; }
+  .study:hover .go { color: var(--tone); }
+  .others { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .other { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 18px 48px 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); transition: border-color .2s; }
+  .other b { font-size: 15px; }
+  .other span { font-size: 13.5px; color: var(--muted); }
+  .other i { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--accent); font-size: 20px; }
+  .other:hover { border-color: var(--accent); }
+
+  @media (max-width: 1000px) { .posters { grid-template-columns: 1fr; } .ds { grid-template-columns: 1fr; } .ds-head { flex-direction: column; align-items: flex-start; } }
+  @media (max-width: 600px) {
+    .poster { grid-template-columns: 1fr; }
+    .sheet { max-width: 260px; }
+    .track { grid-template-columns: 1fr 1fr; row-gap: 18px; }
+    .others { grid-template-columns: 1fr; }
+  }
+</style>

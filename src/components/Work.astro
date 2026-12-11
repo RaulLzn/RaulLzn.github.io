@@ -1,0 +1,133 @@
+---
+import { t, ui, projectPath, type Lang } from '../i18n';
+import { featured, others, categories, type Category } from '../data/projects';
+import Demo from './Demo.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const order = ['apollo-mobility-copilot', 'veeduria-ia', 'learnia', 'automatizacion-abastecimiento', 'simgn', 'la-cajita', 'pliego', 'upb-cientifica', 'erp-servicios'];
+const list = [...featured].sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
+const usedCats = [...new Set(others.flatMap((p) => p.categories))] as Category[];
+---
+<section id="trabajo" class="block">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="eyebrow"><span class="idx">01</span> {t(ui.work.eyebrow, lang)}</span>
+        <h2 class="section-title" set:html={t(ui.work.title, lang)} />
+        <p class="lede">{t(ui.work.lede, lang)}</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      {list.map((p, i) => (
+        <article class:list={['card reveal', { wide: i === 0 }]}>
+          <a class="hit" href={projectPath(lang, p.slug)} aria-label={`${t(ui.work.details, lang)}: ${t(p.title, lang)}`}></a>
+          {p.demo && <Demo demo={p.demo} lang={lang} title={t(p.title, lang)} />}
+          <div class="info">
+            <div class="meta">
+              {p.award && <span class={`badge ${p.award.tone}`}>{t(p.award.label, lang)}</span>}
+              {p.confidential && <span class="chip">{lang === 'es' ? 'Cliente · anónimo' : 'Client · anonymized'}</span>}
+              <span class="year mono">{p.year}</span>
+            </div>
+            <h3>{t(p.title, lang)}</h3>
+            <p class="tag">{t(p.tagline, lang)}</p>
+            {i === 0 && <p class="sum">{t(p.summary, lang)}</p>}
+            <ul class="stack">{p.stack.slice(0, i === 0 ? 7 : 5).map((s) => <li class="chip">{s}</li>)}</ul>
+            <div class="foot">
+              <span class="role">{t(p.role, lang)}{p.team && <> · {t(p.team, lang)}</>}</span>
+              <span class="go">{t(ui.work.details, lang)} <span aria-hidden="true">→</span></span>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div class="more reveal">
+      <div class="more-head">
+        <h3>{t(ui.work.more, lang)}</h3>
+        <div class="filters" role="group" aria-label={lang === "es" ? "Filtro" : "Filter"}>
+          <button class="chip on" data-f="all" aria-pressed="true">{t(ui.work.all, lang)}</button>
+          {usedCats.map((c) => <button class="chip" data-f={c} aria-pressed="false">{t(categories[c], lang)}</button>)}
+        </div>
+      </div>
+      <ul class="rows">
+        {others.map((p) => (
+          <li class="row" data-cats={p.categories.join(' ')}>
+            <a href={projectPath(lang, p.slug)}>
+              <span class="r-title">{t(p.title, lang)}</span>
+              <span class="r-tag">{t(p.tagline, lang)}</span>
+              <span class="r-cats">{p.categories.slice(0, 2).map((c) => <span class="chip">{t(categories[c], lang)}</span>)}</span>
+              <span class="r-year mono">{p.year}</span>
+              <span class="r-arrow" aria-hidden="true">↗</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  const btns = document.querySelectorAll<HTMLButtonElement>('.filters button');
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    const f = b.dataset.f!;
+    document.querySelectorAll<HTMLElement>('.rows .row').forEach((r) => {
+      r.hidden = f !== 'all' && !(r.dataset.cats || '').split(' ').includes(f);
+    });
+  }));
+</script>
+
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .card {
+    position: relative; display: flex; flex-direction: column;
+    border: 1px solid var(--line); border-radius: calc(var(--radius) + 6px); background: var(--bg-2);
+    padding: 10px; transition: border-color .3s, transform .5s var(--ease), background .3s;
+  }
+  .card:hover { border-color: var(--line-strong); background: var(--card-hover); transform: translateY(-4px); }
+  .hit { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+  .card.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; align-items: stretch; }
+  .card.wide .info { padding: 26px 22px; justify-content: center; }
+  .card.wide h3 { font-size: clamp(34px, 4vw, 52px); }
+  .info { display: flex; flex-direction: column; gap: 10px; padding: 18px 14px 12px; flex: 1; }
+  .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .year { margin-left: auto; font-size: 12px; color: var(--faint); }
+  h3 { font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; letter-spacing: -.01em; margin: 4px 0 0; }
+  .tag { margin: 0; color: var(--text); opacity: .86; font-size: 15.5px; }
+  .sum { margin: 0; color: var(--muted); font-size: 15px; }
+  .stack { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .foot { margin-top: auto; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); border-top: 1px dashed var(--line); }
+  .go { color: var(--text); white-space: nowrap; transition: color .2s; }
+  .go span { display: inline-block; transition: transform .3s var(--ease); }
+  .card:hover .go { color: var(--accent); }
+  .card:hover .go span { transform: translateX(4px); }
+
+  .more { margin-top: 80px; }
+  .more-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .more-head h3 { font-size: 30px; margin: 0; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filters button { cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+  .filters button:hover { color: var(--text); }
+  .filters button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .row a {
+    display: grid; grid-template-columns: minmax(180px, 1.1fr) 2fr auto 60px 20px; gap: 20px; align-items: center;
+    padding: 18px 6px; border-bottom: 1px solid var(--line-soft); transition: background .25s, padding .3s var(--ease);
+  }
+  .row a:hover { background: var(--bg-2); padding-left: 14px; }
+  .r-title { font-weight: 600; font-size: 16px; }
+  .r-tag { color: var(--muted); font-size: 14.5px; }
+  .r-cats { display: flex; gap: 6px; }
+  .r-year { color: var(--faint); font-size: 12px; text-align: right; }
+  .r-arrow { color: var(--faint); transition: color .2s, transform .3s var(--ease); }
+  .row a:hover .r-arrow { color: var(--accent); transform: translate(2px, -2px); }
+
+  @media (max-width: 980px) {
+    .card.wide { grid-template-columns: 1fr; }
+    .row a { grid-template-columns: 1fr auto; }
+    .r-tag { grid-column: 1 / -1; grid-row: 2; }
+    .r-cats, .r-arrow { display: none; }
+  }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+</style>

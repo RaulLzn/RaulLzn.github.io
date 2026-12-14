@@ -60,6 +60,35 @@ const og = image ? new URL(url(`/${image.replace(/^\//, '')}`), Astro.site) : un
     </main>
     <Footer lang={lang} />
     <Lightbox lang={lang} />
+    <script is:inline>
+      // Volver atrás deja al lector donde iba: en móvil (sobre todo Safari) la
+      // restauración nativa falla si la página se recarga desde cero.
+      (function () {
+        var key = 'scroll:' + location.pathname;
+        var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        var back = nav && nav.type === 'back_forward';
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        addEventListener('pagehide', function () {
+          try { sessionStorage.setItem(key, String(Math.round(scrollY))); } catch (e) {}
+        });
+        if (!back || location.hash) return;
+        var y = 0;
+        try { y = +sessionStorage.getItem(key) || 0; } catch (e) {}
+        if (!y) return;
+        var root = document.documentElement, tries = 0;
+        var go = function () {
+          root.style.scrollBehavior = 'auto';
+          scrollTo(0, y);
+          root.style.scrollBehavior = '';
+          if (Math.abs(scrollY - y) > 2 && ++tries < 20) setTimeout(go, 100);
+        };
+        var stop = function () { tries = 99; };
+        addEventListener('touchstart', stop, { passive: true, once: true });
+        addEventListener('wheel', stop, { passive: true, once: true });
+        if (document.readyState === 'loading') addEventListener('DOMContentLoaded', go); else go();
+        addEventListener('load', function () { tries = 0; go(); });
+      })();
+    </script>
     <script>
       // Revelado progresivo al entrar en pantalla
       const io = new IntersectionObserver(
